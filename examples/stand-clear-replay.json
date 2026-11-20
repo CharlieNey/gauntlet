@@ -1,0 +1,42 @@
+{
+  "_note": "Template. Stand Clear has `typecheck` and `test` scripts but no screenshot script yet: add scripts/shoot-replay.mjs (e.g. drive a finished practice round with a fixed seed and screenshot the replay at fixed moments into --out), and put the reference frames under refs/replay/ in ~/stand-clear before running.",
+  "name": "stand-clear-replay",
+  "repo": "~/stand-clear",
+  "base": "main",
+  "goal": "Make Stand Clear's end-of-round replay (S2) read as clearly and look as good as the route-reveal map graphics in Jet Lag: Hide + Seek Across NYC, while staying inside the Mosaic design system (DESIGN.md, Look and motion): both routes drawn and animated on the timetable, the hider's station and zone revealed at the end, and a result card worth sharing.",
+  "context": [
+    "DESIGN.md",
+    "docs/ux-pass.md",
+    "apps/web/src/ui/",
+    "apps/web/src/map/"
+  ],
+  "bar": [
+    "refs/replay/jetlag-nyc-route-reveal-1.png",
+    "refs/replay/jetlag-nyc-route-reveal-2.png",
+    "refs/replay/mosaic-sheet.png"
+  ],
+  "barNotes": "Take the clarity, pacing and route legibility of the Jet Lag frames. Do not copy their colors, fonts or the MTA's route bullets: Stand Clear's own Mosaic look (refs/replay/mosaic-sheet.png, the /sheet page) is the style bar. The judge should prefer the attempt a first-time viewer would understand fastest.",
+  "setup": "pnpm install --frozen-lockfile --offline",
+  "check": "pnpm -s typecheck && pnpm -s test && node scripts/shoot-replay.mjs --out \"$GAUNTLET_OUT\"",
+  "maxParts": 2,
+  "maxRounds": 3,
+  "agentTimeoutMin": 25,
+  "wallClockMin": 150,
+  "builders": [
+    "opus",
+    "sol"
+  ],
+  "secondCritic": null,
+  "builderTools": [
+    "Read",
+    "Edit",
+    "Write",
+    "Glob",
+    "Grep",
+    "Bash(pnpm:*)",
+    "Bash(node:*)",
+    "Bash(npx:*)",
+    "Bash(git status:*)",
+    "Bash(git diff:*)"
+  ]
+}
