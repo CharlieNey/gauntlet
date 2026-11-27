@@ -1,0 +1,12 @@
+[
+  {
+    "id": "slugify-core",
+    "title": "Implement slugify with accent transliteration and rule-covering tests",
+    "goal": "Replace the stub in src/slug.mjs with a working slugify(text): normalize with NFKD and strip combining marks so accents fold to ASCII (Café → cafe, Über → uber), lowercase, treat every run of characters that are not ASCII letters or digits as one separator, join the kept runs with a single hyphen, and strip leading/trailing hyphens so empty or all-separator input returns ''. Keep the existing 'basic' test passing and add tests in test/slug.test.mjs for: accents (e.g. 'Café au Lait' → 'cafe-au-lait'), repeated separators (e.g. 'a  --  b___c' → 'a-b-c'), leading/trailing punctuation trimming, and empty input ('' → '', and whitespace-only → ''). Use only Node built-ins; no dependencies.",
+    "doneWhen": "npm test --silent passes. The judge runs the same inputs through the reference slugify package with {lower: true, strict: true} and gets identical output for: 'Hello, World!' → 'hello-world', 'Café au Lait' → 'cafe-au-lait', 'Über straße' → 'uber-strae' is NOT required; judge should check 'Über' → 'uber' and accented vowels only, 'a  --  b___c' → 'a-b-c', '  --hello--  ' → 'hello', '' → '', '   ' → ''. The test file contains at least one assertion each for accents, repeated separators, and empty input, and the implementation has no runtime dependencies.",
+    "files": [
+      "src/slug.mjs",
+      "test/slug.test.mjs"
+    ]
+  }
+]

@@ -1,0 +1,3 @@
+Implemented dependency-free slugify, rule-covering tests, and fixed the test script.
+Checked: `npm test --silent` passes all 6 tests; `git diff --check` passes.
+Still missing: nothing.

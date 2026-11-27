@@ -1,0 +1,33 @@
+{
+  "labels": [
+    {
+      "label": "A",
+      "builder": "opus",
+      "commit": "7bbd922123d107213e79fb1f26007ee34dc25837"
+    },
+    {
+      "label": "B",
+      "builder": "sol",
+      "commit": "d0e4de5bdd1f52d49050395c67b8cb4baa421cb9"
+    }
+  ],
+  "verdict": {
+    "winner": "A",
+    "beatsBar": true,
+    "biggestGap": "NFKD folding leaves letters with no canonical decomposition untouched (ß, ø, æ, œ, ł, đ), so they are dropped as separators where the reference slugify charmap transliterates them (Øre → ore). If you want parity beyond accented vowels, add a small explicit map for those Latin letters before the NFKD step, and add a test for one of them. Also leave package.json unchanged unless the task asks for it, or state why the test glob was needed.",
+    "candidates": [
+      {
+        "label": "A",
+        "score": 9,
+        "reason": "Correct NFKD+strip-marks implementation verified on all required inputs; tests cover accents (incl. uppercase), repeated separators with mixed punctuation and a digit, trimming, and three empty/all-separator cases; keeps a descriptive comment. Unrequested package.json edit is the only ding."
+      },
+      {
+        "label": "B",
+        "score": 8.5,
+        "reason": "Functionally identical implementation, verified on all required inputs; adds an explicit ASCII letters/digits test but has only one repeated-separator assertion and drops the module comment entirely. Same unrequested package.json edit."
+      }
+    ]
+  },
+  "second": null,
+  "errors": []
+}
