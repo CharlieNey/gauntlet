@@ -1,0 +1,33 @@
+{
+  "labels": [
+    {
+      "label": "A",
+      "builder": "sol",
+      "commit": "179e0865c532bb4d7f284ac22d69af9b0384a0aa"
+    },
+    {
+      "label": "B",
+      "builder": "opus",
+      "commit": "bd524d17d547700d497ea44339b86bc4a0273f38"
+    }
+  ],
+  "verdict": {
+    "winner": "B",
+    "beatsBar": true,
+    "biggestGap": "No rule is violated; judged by reading the diff and check output only, nothing was re-run. Remaining gaps are unspecified edges in B: (1) caretKept returns 3 for a bare wildcard, so '^*' / '^x' expand to >=0.0.0 <0.0.1 instead of matching any version or being rejected — handle parts === 0 explicitly. (2) B rejects leading zeros in MAJOR/MINOR/PATCH ('01.2.3'), which the rules do not state, and no test covers it — add a test that pins the choice, or drop the restriction.",
+    "candidates": [
+      {
+        "label": "A",
+        "score": 8,
+        "reason": "Correct on all nine rules by reading: BigInt compare, hyphen extracted before whitespace split, lone-operator joining, per-set gating after expansion, never throws. All required assertions present (27 pass). Denser, loop-driven tests; rejects '~1.x' and '1.x - 2'; pins leading-zero acceptance ('01.002.0003') that the rules do not clearly state."
+      },
+      {
+        "label": "B",
+        "score": 9,
+        "reason": "Correct on all nine rules by reading, with clearer structure and rule-referenced comments. 45 passing tests in nine named groups, explicit true and false assertions for every goal example and boundary, per-set gating well covered. Minor unspecified edges: '^*' expands to <0.0.1, and leading zeros are rejected without a test."
+      }
+    ]
+  },
+  "second": null,
+  "errors": []
+}

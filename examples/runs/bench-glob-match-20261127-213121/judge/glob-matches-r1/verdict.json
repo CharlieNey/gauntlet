@@ -1,0 +1,33 @@
+{
+  "labels": [
+    {
+      "label": "A",
+      "builder": "sol",
+      "commit": "ed53880e40b5e3782470ffa292036523e2ad4360"
+    },
+    {
+      "label": "B",
+      "builder": "opus",
+      "commit": "ee1b77d8e94951e13ff5a7a7d10e81f7470c7b4f"
+    }
+  ],
+  "verdict": {
+    "winner": "B",
+    "beatsBar": true,
+    "biggestGap": "No rule violation found in either candidate by reading the code (I did not re-run them). Remaining polish for B: drop or justify the TypeError thrown on non-string input, since the goal says matches returns true or false, and remove the wall-clock `performance.now() < 2000` assertions, which can flake on a loaded machine. Also pin the unspecified edge cases with explicit tests: `**` vs the empty path, `***` as a whole segment, and a trailing backslash.",
+    "candidates": [
+      {
+        "label": "A",
+        "score": 9,
+        "reason": "Correct segment-wise DP with no regex; the dot rule is applied in every segment including those consumed by `**`, and a trailing `**` must consume a segment. Tests are grouped by rule 1–7, include every example from the goal with true and false cases, and nothing is weakened. Only 19 coarse tests, so a failure would be less pinpointed than in B."
+      },
+      {
+        "label": "B",
+        "score": 9,
+        "reason": "Correct tokenizer, linear star backtracking and a DP table for `**`; all seven rules hold on reading, including dot segments under `**`, escapes inside classes and regex-special literals. 210 individually named cases grouped by rule cover every goal example plus more edge cases (`[]]`, `[a-]`, unclosed `[`, `\\/`, many `**`). Minor nits: throws TypeError on non-string input, and the performance tests assert on wall-clock time."
+      }
+    ]
+  },
+  "second": null,
+  "errors": []
+}

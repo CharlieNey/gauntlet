@@ -1,0 +1,31 @@
+{
+  "format": "gauntlet-bench-score/1",
+  "task": "slugify-translit",
+  "runId": "bench-slugify-translit-20261127-214428",
+  "dryRun": false,
+  "hiddenTotal": 23,
+  "base": {
+    "commit": "fe56d62637fcc5de53d023e4ccd8aab8f514f54e",
+    "passed": 0
+  },
+  "attempts": [
+    {
+      "part": "slugify-translit",
+      "round": 1,
+      "builder": "opus",
+      "commit": "c3b839fab2316c908c7ef8c309c554df5c867787",
+      "check": "passed",
+      "passed": 23,
+      "timedOut": false
+    },
+    {
+      "part": "slugify-translit",
+      "round": 1,
+      "builder": "sol",
+      "commit": "bd9f1f746d1d612412ce2967ce6864fff117827b",
+      "check": "passed",
+      "passed": 23,
+      "timedOut": false
+    }
+  ]
+}

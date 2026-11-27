@@ -24,7 +24,7 @@ export function GauntletReplay() {
   return (
     <iframe
       ref={ref}
-      src="/gauntlet/replay/index.html?embed=1&run=toy-slugify-20261008-151900"
+      src="/gauntlet/replay/index.html?embed=1&run=bench-token-bucket-20261127-214744"
       title="Replay of a recorded gauntlet run"
       loading="lazy"
       className="my-8 block w-full border-0"
@@ -36,13 +36,20 @@ export function GauntletReplay() {
 
 `GauntletLoop.tsx` explains the loop in general; the replay shows one recorded run going through it. They can sit together (the diagram, then "here is a real run"), or the replay can replace the diagram once there's a run with more than one round.
 
+**Which run to embed.** The example above uses `bench-token-bucket-20261127-214744`. In one round it shows everything the bench found:
+- the judge preferring Opus (9 against 7) for a real behaviour difference, while noting that the two rules conflict there;
+- the hidden tests, run afterwards, scoring both attempts 23/23.
+
+That's the honest summary of the bench in a single replay. The older `toy-slugify-20261008-151900` is shorter but has no hidden tests. No recorded real run has more than one round yet.
+
 ## What the page does when embedded
 
 - **`?embed=1`** hides the run picker and the "Open a run.json" button and drops the page's own background and padding. The one-line explanation, the run's totals, the controls and the data source stay.
-- **`?run=<id>`** picks the run. Without it, the first run in `runs.js` is shown (real runs sort before dry runs).
+- **`?run=<id>`** picks the run. Without it, the first run in `runs.js` is shown: real runs before dry runs, newest first, which is currently `bench-token-bucket-20261127-214744`.
+- **Bench runs** also show their hidden-test results (from `score.json`) at the Result step and in the caption, marked as run afterwards and never seen by the builders or the judge.
 - **Colours and fonts:** on the same origin, it reads the parent's `--paper`, `--ink*`, `--rule*`, `--lamp` and `--lamp-ink`, `--font-instrument` and `--font-azeret`, and copies the parent's `@font-face` rules. It follows the theme switch by watching `data-theme`, `class` and `style` on the parent's `<html>`. On another origin, it uses its own copy of the "after-hours" palette and system fonts.
 - **`?theme=light|dark`** forces a theme when the page isn't on the same origin. (This is the iframe's own parameter, not the site's `?theme=<palette>`.)
-- **Height:** it posts `{ type: "gauntlet-viz:height", height }` to the parent whenever its height changes. The height grows as the replay reaches the judge and the result (about 800 to 1,350 px at 720 px wide for the toy run).
+- **Height:** it posts `{ type: "gauntlet-viz:height", height }` to the parent whenever its height changes. The height grows as the replay reaches the judge and the result (about 800 to 1,350 px at 720 px wide for the toy run; bench runs, with longer reasons and the hidden-test note, run to about 2,400 px at 390 px wide).
 - **Motion:** it autoplays once, when a third of it scrolls into view; the toy run takes about 15 s. `?autoplay=0` turns that off. With reduced motion, it opens on the final state and doesn't autoplay.
 - **Phone:** tested at 390 px wide, with no horizontal scroll.
 

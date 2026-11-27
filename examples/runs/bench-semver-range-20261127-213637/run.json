@@ -1,0 +1,138 @@
+{
+  "format": "gauntlet-run/1",
+  "id": "bench-semver-range-20261127-213637",
+  "name": "bench-semver-range",
+  "source": "harness",
+  "dryRun": false,
+  "startedAt": "2026-11-27T21:36:37.891Z",
+  "finishedAt": "2026-11-27T21:44:27.998Z",
+  "repo": "repo",
+  "base": "e84880602",
+  "goal": "Implement satisfies(version, range) in src/semver.mjs, returning true or false. Rules:\n1. A version is MAJOR.MINOR.PATCH (non-negative integers), optionally followed by -PRERELEASE: dot-separated identifiers of [0-9A-Za-z-]. No leading \"v\", no build metadata. For anything else, return false.\n2. Precedence: compare MAJOR, MINOR, PATCH numerically. A version with a prerelease is lower than the same version without one. Prerelease identifiers compare left to right: numeric ones numerically, others as ASCII strings, and a numeric identifier is lower than a non-numeric one. If all compared identifiers are equal, the shorter list is lower. So 1.0.0-alpha < 1.0.0-alpha.1 < 1.0.0-alpha.beta < 1.0.0-beta < 1.0.0-beta.2 < 1.0.0-beta.11 < 1.0.0-rc.1 < 1.0.0.\n3. A range is one or more comparator sets joined by ||; it is satisfied if any set is. A set is items separated by whitespace; it is satisfied if every item is.\n4. Comparators: <, <=, >, >=, = or no operator (equal), followed by a full version. Whitespace may sit between an operator and its version (\">= 1.2.3\").\n5. X-ranges: *, x, X or an empty set match any version. 1.x or 1 means >=1.0.0 <2.0.0; 1.2.x or 1.2 means >=1.2.0 <1.3.0.\n6. Tilde: ~1.2.3 means >=1.2.3 <1.3.0; ~1.2 means >=1.2.0 <1.3.0; ~1 means >=1.0.0 <2.0.0.\n7. Caret allows changes that don't modify the left-most non-zero part: ^1.2.3 means >=1.2.3 <2.0.0; ^0.2.3 means >=0.2.3 <0.3.0; ^0.0.3 means >=0.0.3 <0.0.4; ^1.2 means >=1.2.0 <2.0.0; ^0.2 means >=0.2.0 <0.3.0.\n8. Hyphen ranges: 1.2.3 - 2.3.4 means >=1.2.3 <=2.3.4. A partial version on the left is filled with zeros (1.2 - 2.3.4 means >=1.2.0 <=2.3.4). A partial version on the right includes everything it names: 1.2.3 - 2.3 means >=1.2.3 <2.4.0, and 1.2.3 - 2 means >=1.2.3 <3.0.0.\n9. Prereleases: a version with a prerelease satisfies a comparator set only if it satisfies every item and at least one comparator in that set (after the expansions above) has a prerelease and the same MAJOR.MINOR.PATCH. So 1.2.4-beta does not satisfy ^1.2.3, * does not match 1.0.0-beta, but 1.2.3-beta.2 satisfies >=1.2.3-beta.1.\nAdd tests in test/ for these rules. Use only Node built-ins; no semver package.",
+  "bar": {
+    "notes": "There is no reference implementation to compare with: the bar is the numbered rules in the goal. A demanding reviewer accepts an attempt only if every rule holds.",
+    "images": []
+  },
+  "check": "npm test --silent",
+  "caps": {
+    "maxParts": 1,
+    "maxRounds": 3,
+    "agentTimeoutMin": 15,
+    "wallClockMin": 95
+  },
+  "models": {
+    "orchestrator": "claude-fable-5-2",
+    "builders": {
+      "opus": "claude-opus-5-5",
+      "sol": "gpt-6.1-sol"
+    },
+    "secondCritic": null
+  },
+  "plan": {
+    "ms": 25578,
+    "costUsd": 0.47817540000000003,
+    "parts": [
+      {
+        "id": "semver-satisfies",
+        "title": "Implement satisfies(version, range) with rule-by-rule tests",
+        "goal": "Replace the stub in src/semver.mjs with a working `export function satisfies(version, range)` that returns strictly true or false (never throws), using only Node built-ins (no semver package, no new dependencies). It must implement all nine rules of the goal:\n(1) Strict version parsing: MAJOR.MINOR.PATCH non-negative integers, optional -PRERELEASE of dot-separated non-empty [0-9A-Za-z-] identifiers; a leading 'v', build metadata (+...), missing parts, empty identifiers, non-strings or any other form return false.\n(2) Precedence: numeric major/minor/patch; prerelease lower than release; identifiers compared left to right, numeric numerically, others by ASCII, numeric < non-numeric, shorter list lower when a prefix.\n(3) Ranges: sets joined by ||, any set satisfies; items in a set separated by whitespace, all must hold.\n(4) Comparators <, <=, >, >=, = or none, with optional whitespace between operator and version (\">= 1.2.3\").\n(5) X-ranges: *, x, X and the empty set match any version; 1.x / 1 => >=1.0.0 <2.0.0; 1.2.x / 1.2 => >=1.2.0 <1.3.0.\n(6) Tilde: ~1.2.3 => >=1.2.3 <1.3.0; ~1.2 => >=1.2.0 <1.3.0; ~1 => >=1.0.0 <2.0.0.\n(7) Caret: ^1.2.3 => >=1.2.3 <2.0.0; ^0.2.3 => >=0.2.3 <0.3.0; ^0.0.3 => >=0.0.3 <0.0.4; ^1.2 => >=1.2.0 <2.0.0; ^0.2 => >=0.2.0 <0.3.0.\n(8) Hyphen ranges: 1.2.3 - 2.3.4 => >=1.2.3 <=2.3.4; partial left zero-filled (1.2 - 2.3.4 => >=1.2.0 <=2.3.4); partial right inclusive of everything named (1.2.3 - 2.3 => >=1.2.3 <2.4.0; 1.2.3 - 2 => >=1.2.3 <3.0.0).\n(9) Prerelease gating per comparator set: a prerelease version satisfies a set only if it satisfies every item AND at least one comparator in that set (after expansion) has a prerelease with the same MAJOR.MINOR.PATCH.\nAn unparseable range must yield false, not an exception.\n\nAlso rewrite test/semver.test.mjs (node:test + node:assert) so it has a clearly named describe/test group per rule 1-9, with both true and false assertions for each, including every example literally stated in the goal and the boundary values of each expansion (lower bound included, upper bound excluded/included as specified). Tests must call satisfies only through the public export; expectations must come from the rules, not from the implementation's output.",
+        "doneWhen": "The `npm test --silent` output shows all tests passing (fail 0, nonzero pass count, no skipped/todo tests), and the diff shows:\n- src/semver.mjs no longer throws 'not implemented', imports nothing outside Node built-ins, and package.json gains no dependencies.\n- test/semver.test.mjs contains a named group for each of rules 1-9, each with assertions expecting true and assertions expecting false, and none are weakened (no skip/todo, no try/catch swallowing, no assertions computed from the implementation itself).\n- Visible in the test diff as passing assertions, at minimum:\n  R1: 'v1.2.3', '1.2', '1.2.3+build', '1.2.3-' / '1.2.3-a..b', and '' as version all give false.\n  R2: the full chain 1.0.0-alpha < 1.0.0-alpha.1 < 1.0.0-alpha.beta < 1.0.0-beta < 1.0.0-beta.2 < 1.0.0-beta.11 < 1.0.0-rc.1 < 1.0.0 is checked for adjacent pairs via comparators (e.g. '1.0.0-beta.11' satisfies '>1.0.0-beta.2' and not '<1.0.0-beta.2'), and numeric ordering such as 1.10.0 > 1.9.0.\n  R3: an || range where only the second set matches gives true, where none match gives false; a multi-item set fails when one item fails.\n  R4: each of <, <=, >, >=, =, and bare version at its boundary, plus '>= 1.2.3' with whitespace.\n  R5: '*', 'x', 'X', '' match 1.2.3; '1.x' and '1' accept 1.0.0 and 1.9.9, reject 2.0.0 and 0.9.9; '1.2.x' and '1.2' accept 1.2.0/1.2.9, reject 1.3.0.\n  R6: ~1.2.3 (accept 1.2.3, 1.2.9; reject 1.2.2, 1.3.0), ~1.2, ~1 (reject 2.0.0).\n  R7: all five caret examples with lower bound accepted and upper bound rejected (e.g. ^0.0.3 rejects 0.0.4, ^0.2.3 rejects 0.3.0, ^1.2 accepts 1.9.0 and rejects 2.0.0).\n  R8: all four hyphen examples, including 2.3.4 accepted / 2.3.5 rejected for '1.2.3 - 2.3.4', 2.3.9 accepted / 2.4.0 rejected for '1.2.3 - 2.3', 2.9.9 accepted / 3.0.0 rejected for '1.2.3 - 2', and 1.2.0 accepted for '1.2 - 2.3.4'.\n  R9: 1.2.4-beta does not satisfy ^1.2.3; 1.0.0-beta does not satisfy '*'; 1.2.3-beta.2 satisfies '>=1.2.3-beta.1'; 1.2.4-beta does not satisfy '>=1.2.3-beta.1' (different tuple); gating is per set (a prerelease comparator in one || set does not unlock another set).\n- Reading the implementation, nothing contradicts a rule: prerelease gating is evaluated per comparator set after expansion, hyphen ranges are recognised before whitespace splitting, operator-space-version is handled, and invalid versions/ranges return false rather than throw.",
+        "files": [
+          "src/semver.mjs",
+          "test/semver.test.mjs"
+        ]
+      }
+    ]
+  },
+  "parts": [
+    {
+      "id": "semver-satisfies",
+      "title": "Implement satisfies(version, range) with rule-by-rule tests",
+      "goal": "Replace the stub in src/semver.mjs with a working `export function satisfies(version, range)` that returns strictly true or false (never throws), using only Node built-ins (no semver package, no new dependencies). It must implement all nine rules of the goal:\n(1) Strict version parsing: MAJOR.MINOR.PATCH non-negative integers, optional -PRERELEASE of dot-separated non-empty [0-9A-Za-z-] identifiers; a leading 'v', build metadata (+...), missing parts, empty identifiers, non-strings or any other form return false.\n(2) Precedence: numeric major/minor/patch; prerelease lower than release; identifiers compared left to right, numeric numerically, others by ASCII, numeric < non-numeric, shorter list lower when a prefix.\n(3) Ranges: sets joined by ||, any set satisfies; items in a set separated by whitespace, all must hold.\n(4) Comparators <, <=, >, >=, = or none, with optional whitespace between operator and version (\">= 1.2.3\").\n(5) X-ranges: *, x, X and the empty set match any version; 1.x / 1 => >=1.0.0 <2.0.0; 1.2.x / 1.2 => >=1.2.0 <1.3.0.\n(6) Tilde: ~1.2.3 => >=1.2.3 <1.3.0; ~1.2 => >=1.2.0 <1.3.0; ~1 => >=1.0.0 <2.0.0.\n(7) Caret: ^1.2.3 => >=1.2.3 <2.0.0; ^0.2.3 => >=0.2.3 <0.3.0; ^0.0.3 => >=0.0.3 <0.0.4; ^1.2 => >=1.2.0 <2.0.0; ^0.2 => >=0.2.0 <0.3.0.\n(8) Hyphen ranges: 1.2.3 - 2.3.4 => >=1.2.3 <=2.3.4; partial left zero-filled (1.2 - 2.3.4 => >=1.2.0 <=2.3.4); partial right inclusive of everything named (1.2.3 - 2.3 => >=1.2.3 <2.4.0; 1.2.3 - 2 => >=1.2.3 <3.0.0).\n(9) Prerelease gating per comparator set: a prerelease version satisfies a set only if it satisfies every item AND at least one comparator in that set (after expansion) has a prerelease with the same MAJOR.MINOR.PATCH.\nAn unparseable range must yield false, not an exception.\n\nAlso rewrite test/semver.test.mjs (node:test + node:assert) so it has a clearly named describe/test group per rule 1-9, with both true and false assertions for each, including every example literally stated in the goal and the boundary values of each expansion (lower bound included, upper bound excluded/included as specified). Tests must call satisfies only through the public export; expectations must come from the rules, not from the implementation's output.",
+      "doneWhen": "The `npm test --silent` output shows all tests passing (fail 0, nonzero pass count, no skipped/todo tests), and the diff shows:\n- src/semver.mjs no longer throws 'not implemented', imports nothing outside Node built-ins, and package.json gains no dependencies.\n- test/semver.test.mjs contains a named group for each of rules 1-9, each with assertions expecting true and assertions expecting false, and none are weakened (no skip/todo, no try/catch swallowing, no assertions computed from the implementation itself).\n- Visible in the test diff as passing assertions, at minimum:\n  R1: 'v1.2.3', '1.2', '1.2.3+build', '1.2.3-' / '1.2.3-a..b', and '' as version all give false.\n  R2: the full chain 1.0.0-alpha < 1.0.0-alpha.1 < 1.0.0-alpha.beta < 1.0.0-beta < 1.0.0-beta.2 < 1.0.0-beta.11 < 1.0.0-rc.1 < 1.0.0 is checked for adjacent pairs via comparators (e.g. '1.0.0-beta.11' satisfies '>1.0.0-beta.2' and not '<1.0.0-beta.2'), and numeric ordering such as 1.10.0 > 1.9.0.\n  R3: an || range where only the second set matches gives true, where none match gives false; a multi-item set fails when one item fails.\n  R4: each of <, <=, >, >=, =, and bare version at its boundary, plus '>= 1.2.3' with whitespace.\n  R5: '*', 'x', 'X', '' match 1.2.3; '1.x' and '1' accept 1.0.0 and 1.9.9, reject 2.0.0 and 0.9.9; '1.2.x' and '1.2' accept 1.2.0/1.2.9, reject 1.3.0.\n  R6: ~1.2.3 (accept 1.2.3, 1.2.9; reject 1.2.2, 1.3.0), ~1.2, ~1 (reject 2.0.0).\n  R7: all five caret examples with lower bound accepted and upper bound rejected (e.g. ^0.0.3 rejects 0.0.4, ^0.2.3 rejects 0.3.0, ^1.2 accepts 1.9.0 and rejects 2.0.0).\n  R8: all four hyphen examples, including 2.3.4 accepted / 2.3.5 rejected for '1.2.3 - 2.3.4', 2.3.9 accepted / 2.4.0 rejected for '1.2.3 - 2.3', 2.9.9 accepted / 3.0.0 rejected for '1.2.3 - 2', and 1.2.0 accepted for '1.2 - 2.3.4'.\n  R9: 1.2.4-beta does not satisfy ^1.2.3; 1.0.0-beta does not satisfy '*'; 1.2.3-beta.2 satisfies '>=1.2.3-beta.1'; 1.2.4-beta does not satisfy '>=1.2.3-beta.1' (different tuple); gating is per set (a prerelease comparator in one || set does not unlock another set).\n- Reading the implementation, nothing contradicts a rule: prerelease gating is evaluated per comparator set after expansion, hyphen ranges are recognised before whitespace splitting, operator-space-version is handled, and invalid versions/ranges return false rather than throw.",
+      "status": "passed",
+      "kept": {
+        "builder": "opus",
+        "commit": "bd524d17d547700d497ea44339b86bc4a0273f38"
+      },
+      "rounds": [
+        {
+          "round": 1,
+          "gap": null,
+          "builds": [
+            {
+              "builder": "opus",
+              "model": "claude-opus-5-5",
+              "slot": "semver-satisfies-r1-2ba809",
+              "startMs": 25651,
+              "ms": 393392,
+              "ok": true,
+              "error": null,
+              "commit": "bd524d17d547700d497ea44339b86bc4a0273f38",
+              "check": "passed",
+              "summary": "- **Leading zeros:** versions like `01.2.3` are rejected, as in the SemVer spec, while prerelease parts like `-01` are accepted because rule 1 only lists allowed characters for them. This isn't tested. / - **Operators with partial versions:** `>=1.2` returns false, because rule 4 says an operator takes a full version. / - **One bad `||` set:** a range like `1.2.3 || foo` returns false as a whole rather than matching on its first set.",
+              "diffStat": "src/semver.mjs       | 232 ++++++++++++++++++++++++++-\n test/semver.test.mjs | 440 ++++++++++++++++++++++++++++++++++++++++++++++++++-\n 2 files changed, 664 insertions(+), 8 deletions(-)",
+              "costUsd": 1.5848806,
+              "tokens": null
+            },
+            {
+              "builder": "sol",
+              "model": "gpt-6.1-sol",
+              "slot": "semver-satisfies-r1-080cff",
+              "startMs": 25681,
+              "ms": 178746,
+              "ok": true,
+              "error": null,
+              "commit": "179e0865c532bb4d7f284ac22d69af9b0384a0aa",
+              "check": "passed",
+              "summary": "Implemented all nine rules and matching test groups; no dependencies added. / Checked with `npm test --silent`: 27 passed, 0 failed, skipped, or todo; diff check passed. / Missing: nothing.",
+              "diffStat": "src/semver.mjs       | 144 ++++++++++++++++++++++++++++++-\n test/semver.test.mjs | 233 +++++++++++++++++++++++++++++++++++++++++++++++++--\n 2 files changed, 369 insertions(+), 8 deletions(-)",
+              "costUsd": null,
+              "tokens": {
+                "input": 158120,
+                "output": 8409
+              }
+            }
+          ],
+          "judge": {
+            "model": "claude-fable-5-2",
+            "startMs": 419400,
+            "ms": 50648,
+            "costUsd": 1.0179536,
+            "labels": {
+              "A": "sol",
+              "B": "opus"
+            },
+            "winner": "B",
+            "kept": "opus",
+            "beatsBar": true,
+            "biggestGap": "No rule is violated; judged by reading the diff and check output only, nothing was re-run. Remaining gaps are unspecified edges in B: (1) caretKept returns 3 for a bare wildcard, so '^*' / '^x' expand to >=0.0.0 <0.0.1 instead of matching any version or being rejected — handle parts === 0 explicitly. (2) B rejects leading zeros in MAJOR/MINOR/PATCH ('01.2.3'), which the rules do not state, and no test covers it — add a test that pins the choice, or drop the restriction.",
+            "scores": [
+              {
+                "label": "A",
+                "score": 8,
+                "reason": "Correct on all nine rules by reading: BigInt compare, hyphen extracted before whitespace split, lone-operator joining, per-set gating after expansion, never throws. All required assertions present (27 pass). Denser, loop-driven tests; rejects '~1.x' and '1.x - 2'; pins leading-zero acceptance ('01.002.0003') that the rules do not clearly state."
+              },
+              {
+                "label": "B",
+                "score": 9,
+                "reason": "Correct on all nine rules by reading, with clearer structure and rule-referenced comments. 45 passing tests in nine named groups, explicit true and false assertions for every goal example and boundary, per-set gating well covered. Minor unspecified edges: '^*' expands to <0.0.1, and leading zeros are rejected without a test."
+              }
+            ],
+            "second": null,
+            "error": null
+          },
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "calls": 4,
+    "claudeUsd": 3.0810096,
+    "codexTokens": {
+      "input": 158120,
+      "output": 8409
+    }
+  }
+}

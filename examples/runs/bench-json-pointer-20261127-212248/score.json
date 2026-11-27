@@ -1,0 +1,31 @@
+{
+  "format": "gauntlet-bench-score/1",
+  "task": "json-pointer",
+  "runId": "bench-json-pointer-20261127-212248",
+  "dryRun": false,
+  "hiddenTotal": 39,
+  "base": {
+    "commit": "076a676338a2b4fa93ae2bb0f8c6e09b96b476ae",
+    "passed": 0
+  },
+  "attempts": [
+    {
+      "part": "json-pointer-get",
+      "round": 1,
+      "builder": "opus",
+      "commit": "3a6dcf8337c42986dd343201b260255c90a3d11d",
+      "check": "passed",
+      "passed": 39,
+      "timedOut": false
+    },
+    {
+      "part": "json-pointer-get",
+      "round": 1,
+      "builder": "sol",
+      "commit": "5c656c6afe04f90ed6ef28488de9aa4cd1f6df77",
+      "check": "passed",
+      "passed": 39,
+      "timedOut": false
+    }
+  ]
+}

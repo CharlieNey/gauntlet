@@ -21,6 +21,13 @@ export function analyse(record, score) {
 	const single = Object.fromEntries(builders.map((b) => [b, value(attempt(1, b))]));
 	const pickBuilder = r1?.judge?.kept ?? null;
 	const pick = pickBuilder ? value(attempt(1, pickBuilder)) : base;
+	// Round 1 as the judge saw it: each builder's blind label, its score, and how long it took.
+	const detail = Object.fromEntries(builders.map((b) => {
+		const labels = r1?.judge?.labels ?? {};
+		const label = Object.keys(labels).find((l) => labels[l] === b) ?? null;
+		const judgeScore = label ? r1.judge.scores?.find((x) => x.label === label)?.score ?? null : null;
+		return [b, { label, score: judgeScore, ms: r1?.builds?.find((x) => x.builder === b)?.ms ?? null }];
+	}));
 	const keptAttempt = part?.kept ? score.attempts.find((a) => a.commit === part.kept.commit) : null;
 	const final = keptAttempt ? value(keptAttempt) : base;
 
@@ -38,7 +45,7 @@ export function analyse(record, score) {
 	return {
 		task: score.task, runId: record.id, dryRun: record.dryRun, judge: record.models.orchestrator ?? null, total: score.hiddenTotal, base, builders, single,
 		pickBuilder, pick, finalBuilder: part?.kept?.builder ?? null, final, status: part?.status ?? null,
-		rounds: part?.rounds.length ?? 0, judged, totals: record.totals,
+		rounds: part?.rounds.length ?? 0, judged, detail, totals: record.totals,
 	};
 }
 
@@ -86,6 +93,16 @@ export function render(rows) {
 	lines.push(`- The judge's picks, in every judged round: ${j.right} kept the attempt that did better on the hidden tests, ${j.wrong} kept the one that did worse, ${j.tie} were ties, ${j.none} had no winner.`);
 	lines.push(`- Mean final score: ${((rows.reduce((n, r) => n + share(r), 0) / rows.length) * 100).toFixed(0)}% of hidden tests.`);
 	lines.push(`- Cost: ${calls} agent calls; Claude API-equivalent $${usd.toFixed(2)}; Codex ${codexIn ? `${codexIn.toLocaleString('en-US')} in / ${codexOut.toLocaleString('en-US')} out tokens` : 'tokens not reported'}.`);
+	lines.push('');
+	const secs = (ms) => (ms == null ? '—' : `${Math.round(ms / 1000)} s`);
+	const cell = (d) => (d ? `${d.label ?? '—'} · ${d.score != null ? `${d.score}/10` : '—'} · ${secs(d.ms)}` : '—');
+	lines.push("Round 1 in detail: each builder's blind label, the judge's score for it, and how long it took to build.", '');
+	lines.push(`| Task | ${builders.map((b) => cap(b)).join(' | ')} | Codex tokens (in / out) |`);
+	lines.push(`|---|${builders.map(() => '---|').join('')}---|`);
+	for (const r of rows) {
+		const t = r.totals?.codexTokens;
+		lines.push(`| ${r.task} | ${builders.map((b) => cell(r.detail[b])).join(' | ')} | ${t ? `${t.input.toLocaleString('en-US')} / ${t.output.toLocaleString('en-US')}` : '—'} |`);
+	}
 	lines.push('');
 	return lines.join('\n');
 }

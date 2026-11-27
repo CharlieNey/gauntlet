@@ -1,0 +1,138 @@
+{
+  "format": "gauntlet-run/1",
+  "id": "bench-csv-parse-20261127-212850",
+  "name": "bench-csv-parse",
+  "source": "harness",
+  "dryRun": false,
+  "startedAt": "2026-11-27T21:28:50.277Z",
+  "finishedAt": "2026-11-27T21:31:20.961Z",
+  "repo": "repo",
+  "base": "e74346baa",
+  "goal": "Implement parseCsv(text) in src/csv.mjs. It returns the records in the text, each record an array of field strings. Rules:\n1. Fields are separated by commas.\n2. A record ends at a line break: LF (\\n) or CRLF (\\r\\n). A CR on its own is ordinary data.\n3. A line break at the very end of the input does not start another record. Empty input returns [].\n4. An empty line between records is a record with one empty field: [''].\n5. A field that starts with a double quote is quoted. It ends at the next double quote that is not doubled. Inside it, \"\" stands for one \", and commas and line breaks are part of the field.\n6. After a closing quote, the next character must be a comma, a line break or the end of the input. Anything else throws an Error whose message contains `line N`, where N is 1 plus the number of LF characters before the offending character.\n7. A quoted field that never closes throws an Error whose message contains `unterminated`.\n8. A double quote inside a field that did not start with one is ordinary data: a\"b stays a\"b.\n9. Whitespace is never trimmed.\n10. Records may have different numbers of fields; keep them as they are.\nAdd tests in test/ for these rules. Use only Node built-ins.",
+  "bar": {
+    "notes": "There is no reference implementation to compare with: the bar is the numbered rules in the goal. A demanding reviewer accepts an attempt only if every rule holds.",
+    "images": []
+  },
+  "check": "npm test --silent",
+  "caps": {
+    "maxParts": 1,
+    "maxRounds": 3,
+    "agentTimeoutMin": 15,
+    "wallClockMin": 95
+  },
+  "models": {
+    "orchestrator": "claude-fable-5-2",
+    "builders": {
+      "opus": "claude-opus-5-5",
+      "sol": "gpt-6.1-sol"
+    },
+    "secondCritic": null
+  },
+  "plan": {
+    "ms": 18830,
+    "costUsd": 0.4225378,
+    "parts": [
+      {
+        "id": "parse-csv",
+        "title": "Implement parseCsv with rule-by-rule tests",
+        "goal": "Implement the exported parseCsv(text) in src/csv.mjs (replacing the 'not implemented' stub) as a single-pass character state machine using only Node built-ins, and add node:test + node:assert/strict tests in test/csv.test.mjs covering every numbered rule. Behaviour required: (1) commas separate fields; (2) records end at LF or CRLF, a lone CR is ordinary field data (e.g. 'a\\rb' -> [['a\\rb']]); (3) a single trailing line break does not add a record, '' returns [], while 'a\\n\\n' yields [['a'],['']]; (4) an empty line between records is ['']; (5) a field starting with \" is quoted, ends at the next undoubled \", \"\" inside becomes one \", commas/LF/CRLF inside are kept verbatim; (6) after a closing quote only comma, LF, CRLF or end of input is allowed, otherwise throw an Error whose message contains `line N` with N = 1 + number of LF characters before the offending character (LFs inside quoted fields count); (7) an unclosed quoted field throws an Error whose message contains `unterminated`; (8) a quote in a field that did not start with one is literal (a\"b stays a\"b); (9) no whitespace trimming (' a ' stays, and ' \"a\"' is an unquoted field with literal quotes); (10) ragged records are kept as is. Also get edge cases right: trailing comma gives a final empty field ('a,' -> [['a','']]), '\"\"' -> [['']], a quoted field at end of input without a line break, a quoted empty field followed by a line break, CRLF directly after a closing quote, a closing quote followed by a lone CR (not followed by LF) is a rule-6 error, and input of just '\\n' -> [['']]. Tests must use exact deepStrictEqual on full results and assert.throws with message regexes (e.g. /line 3/, /unterminated/), with test names that cite the rule number they cover.",
+        "doneWhen": "The `npm test --silent` output shows all tests passing with zero failures and zero skipped/todo, and the diff shows: (a) src/csv.mjs no longer throws 'not implemented' and uses no imports beyond Node built-ins; (b) test/csv.test.mjs contains at least one named, non-trivial test per rule 1-10, each asserting exact expected arrays via deepStrictEqual (not just length or truthiness), including: empty input -> [], trailing LF and trailing CRLF not adding a record, lone CR kept as data, blank line -> [''], quoted field with embedded comma, embedded LF, embedded CRLF and doubled quote, rule-6 error asserting a specific `line N` with N > 1 where at least one preceding LF is inside a quoted field, rule-6 error on line 1, an `unterminated` error, a\"b literal, whitespace preserved around both unquoted and next to quoted contexts, ragged records, and trailing comma producing an empty last field; (c) reading the parser code, no rule is violated: no trim calls, no splitting on bare \\r, line number computed by counting LF characters before the offending character, and errors are real Error instances. Any rule lacking a passing test, or any visible logic contradicting a rule, fails the part.",
+        "files": [
+          "src/csv.mjs",
+          "test/csv.test.mjs"
+        ]
+      }
+    ]
+  },
+  "parts": [
+    {
+      "id": "parse-csv",
+      "title": "Implement parseCsv with rule-by-rule tests",
+      "goal": "Implement the exported parseCsv(text) in src/csv.mjs (replacing the 'not implemented' stub) as a single-pass character state machine using only Node built-ins, and add node:test + node:assert/strict tests in test/csv.test.mjs covering every numbered rule. Behaviour required: (1) commas separate fields; (2) records end at LF or CRLF, a lone CR is ordinary field data (e.g. 'a\\rb' -> [['a\\rb']]); (3) a single trailing line break does not add a record, '' returns [], while 'a\\n\\n' yields [['a'],['']]; (4) an empty line between records is ['']; (5) a field starting with \" is quoted, ends at the next undoubled \", \"\" inside becomes one \", commas/LF/CRLF inside are kept verbatim; (6) after a closing quote only comma, LF, CRLF or end of input is allowed, otherwise throw an Error whose message contains `line N` with N = 1 + number of LF characters before the offending character (LFs inside quoted fields count); (7) an unclosed quoted field throws an Error whose message contains `unterminated`; (8) a quote in a field that did not start with one is literal (a\"b stays a\"b); (9) no whitespace trimming (' a ' stays, and ' \"a\"' is an unquoted field with literal quotes); (10) ragged records are kept as is. Also get edge cases right: trailing comma gives a final empty field ('a,' -> [['a','']]), '\"\"' -> [['']], a quoted field at end of input without a line break, a quoted empty field followed by a line break, CRLF directly after a closing quote, a closing quote followed by a lone CR (not followed by LF) is a rule-6 error, and input of just '\\n' -> [['']]. Tests must use exact deepStrictEqual on full results and assert.throws with message regexes (e.g. /line 3/, /unterminated/), with test names that cite the rule number they cover.",
+      "doneWhen": "The `npm test --silent` output shows all tests passing with zero failures and zero skipped/todo, and the diff shows: (a) src/csv.mjs no longer throws 'not implemented' and uses no imports beyond Node built-ins; (b) test/csv.test.mjs contains at least one named, non-trivial test per rule 1-10, each asserting exact expected arrays via deepStrictEqual (not just length or truthiness), including: empty input -> [], trailing LF and trailing CRLF not adding a record, lone CR kept as data, blank line -> [''], quoted field with embedded comma, embedded LF, embedded CRLF and doubled quote, rule-6 error asserting a specific `line N` with N > 1 where at least one preceding LF is inside a quoted field, rule-6 error on line 1, an `unterminated` error, a\"b literal, whitespace preserved around both unquoted and next to quoted contexts, ragged records, and trailing comma producing an empty last field; (c) reading the parser code, no rule is violated: no trim calls, no splitting on bare \\r, line number computed by counting LF characters before the offending character, and errors are real Error instances. Any rule lacking a passing test, or any visible logic contradicting a rule, fails the part.",
+      "status": "passed",
+      "kept": {
+        "builder": "opus",
+        "commit": "ca9cd88f11177ac4f0f073046dbeb141d363f5e0"
+      },
+      "rounds": [
+        {
+          "round": 1,
+          "gap": null,
+          "builds": [
+            {
+              "builder": "opus",
+              "model": "claude-opus-5-5",
+              "slot": "parse-csv-r1-6c74fa",
+              "startMs": 18907,
+              "ms": 114509,
+              "ok": true,
+              "error": null,
+              "commit": "ca9cd88f11177ac4f0f073046dbeb141d363f5e0",
+              "check": "passed",
+              "summary": "- **Changed:** `src/csv.mjs` now goes through the text once, one character at a time, with no imports. It never trims, only treats `\\r` as a line break when an `\\n` follows it, and throws plain `Error`s. For the rule-6 error, the line number is 1 plus the number of `\\n` characters before the bad character, counted only when the error is thrown. I rewrote `test/csv.test.mjs` as rule-numbered tests (\"rule 1: …\" through \"rule 10: …\"), keeping the two original cases under new names. Each test checks the full result with `deepStrictEqual`, and error tests check both that an `Error` is thrown and its message (`/\\bline 3\\b/`, `/unterminated/`). All the edge cases you listed are covered, including a `line 3` error after a line break inside quotes, a lone CR after a closing quote, `'\\n'` giving `[['']]`, and `'a,'` giving `[['a','']]`. / - **Checked:** `npm test --silent` and a quick script that printed real error messages, e.g. `Unexpected character \"c\" after closing quote at line 3`. The unterminated message also gives the line where the quoted field opened, which the rules don't require. / - **Missing:** nothing known for this part. [One sentence redacted before publishing: a remark about the host machine's terminal app, prompted by a local Claude Code hook. See bench/README.md, Limits.]",
+              "diffStat": "src/csv.mjs       |  86 ++++++++++++++++++-\n test/csv.test.mjs | 250 +++++++++++++++++++++++++++++++++++++++++++++++++++++-\n 2 files changed, 331 insertions(+), 5 deletions(-)",
+              "costUsd": 0.596191,
+              "tokens": null
+            },
+            {
+              "builder": "sol",
+              "model": "gpt-6.1-sol",
+              "slot": "parse-csv-r1-a7af14",
+              "startMs": 18940,
+              "ms": 67924,
+              "ok": true,
+              "error": null,
+              "commit": "a0afc3e7207032cc3d28d7ce3e7a1113f369c018",
+              "check": "passed",
+              "summary": "Implemented the single-pass CSV state machine and tests covering rules 1–10. / Checked: `npm test --silent` — 11 passed, zero failures/skipped/todo; diff check passed. / Missing: nothing.",
+              "diffStat": "src/csv.mjs       | 55 +++++++++++++++++++++++++++++++++++++++++-\n test/csv.test.mjs | 72 +++++++++++++++++++++++++++++++++++++++++++++++++++----\n 2 files changed, 122 insertions(+), 5 deletions(-)",
+              "costUsd": null,
+              "tokens": {
+                "input": 112011,
+                "output": 2935
+              }
+            }
+          ],
+          "judge": {
+            "model": "claude-fable-5-2",
+            "startMs": 133815,
+            "ms": 16820,
+            "costUsd": 0.6292656,
+            "labels": {
+              "A": "opus",
+              "B": "sol"
+            },
+            "winner": "A",
+            "kept": "opus",
+            "beatsBar": true,
+            "biggestGap": "No rule violation found in A by reading the parser and tests. Optional hardening only: add a rule-6 test where the offending character follows a CRLF-terminated record and a quoted field with an embedded LF in the same input, and a test asserting that the rule-7 error is thrown for an unterminated quote opened after a blank line.",
+            "scores": [
+              {
+                "label": "A",
+                "score": 9,
+                "reason": "Correct four-state single-pass machine: lone CR is data, CRLF is handled after a closing quote, the trailing-break and trailing-comma logic is right, the line is counted as LFs before the offending index, and errors are real Error instances. 43 passing tests cite rules 1-10 with exact deepStrictEqual, cover every required edge case, and check instanceof Error."
+              },
+              {
+                "label": "B",
+                "score": 7,
+                "reason": "Parser also reads correct on every rule (the incremental LF counter is equivalent, lone CR after a closing quote throws), and its 11 passing tests meet each required item. But coverage is thinner: many assertions are bundled per test, there is no explicit Error-instance check, and fewer edge cases (no ',a', multiple blank lines, mixed line endings, or CR before CRLF)."
+              }
+            ],
+            "second": null,
+            "error": null
+          },
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "calls": 4,
+    "claudeUsd": 1.6479944,
+    "codexTokens": {
+      "input": 112011,
+      "output": 2935
+    }
+  }
+}

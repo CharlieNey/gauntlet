@@ -1,0 +1,33 @@
+{
+  "labels": [
+    {
+      "label": "A",
+      "builder": "opus",
+      "commit": "3a6dcf8337c42986dd343201b260255c90a3d11d"
+    },
+    {
+      "label": "B",
+      "builder": "sol",
+      "commit": "5c656c6afe04f90ed6ef28488de9aa4cd1f6df77"
+    }
+  ],
+  "verdict": {
+    "winner": "A",
+    "beatsBar": true,
+    "biggestGap": "No rule-level gap found in A. Optional polish only: rename the misleading `eleven` fixture (it holds 12 elements), and either drop the non-string-pointer TypeError behaviour and its test or document it, since the spec does not ask for it.",
+    "candidates": [
+      {
+        "label": "A",
+        "score": 9,
+        "reason": "Judged from the diff and check output: parse() validates the leading slash and every token's escapes before traversal, decodes ~1 before ~0, uses Object.hasOwn for objects, a strict index regex plus bounds check for arrays, returns undefined on primitives/null, and has no falsy coercion. 44 passing tests, each titled with its rule number, cover every listed edge case and the RFC section 5 document. Minor nits: an extra TypeError for non-string pointers beyond the spec, and a fixture named `eleven` with 12 elements."
+      },
+      {
+        "label": "B",
+        "score": 8,
+        "reason": "Judged from the diff and check output: the implementation is also correct on all seven rules (validation before traversal, ~1 then ~0, Object.hasOwn, strict index regex plus bounds, no coercion). 22 passing tests cover all required cases, including array holes and own non-index array properties. It is less thorough than A, names the rule number only in describe titles rather than each test title, and non-string pointers fail with an incidental TypeError from startsWith."
+      }
+    ]
+  },
+  "second": null,
+  "errors": []
+}

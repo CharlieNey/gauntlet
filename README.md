@@ -17,11 +17,11 @@ About 650 lines of Node, no dependencies. It drives the `claude` and `codex` CLI
 
 ## Why a blind critic and a reference
 
-- **Builders grade their own work generously.** In the one real run below, Sol finished with "Still missing: nothing." The judge then named letters that both attempts drop. The critic is a separate session that built nothing and sees results, not the builders' claims.
+- **Builders grade their own work generously.** In the first real run below, Sol finished with "Still missing: nothing." The judge then named letters that both attempts drop. The critic is a separate session that built nothing and sees results, not the builders' claims.
 - **Blind, because one builder and the judge are both Claude models.** Model judges can favour work that reads like their own. The judge sees letters, not names: the order is shuffled every round, worktree and screenshot folders get random names, local paths are removed from the check output, and the judge works in a scratch folder outside the run. That stops it from favouring a *name*. It can still recognise a *style*. For a second opinion from the other vendor, set `"secondCritic": "sol"`: Codex judges too, and a part passes only if both agree.
 - **A reference, because "is this good?" never stops.** "Would a demanding reviewer take this over the reference?" has an answer. The reference can be screenshots of the best thing in the category (for UI work) or a written bar. The `check` command is the hard floor under it.
 
-## One real run: `toy-slugify-20261008-151900`
+## The first real run: `toy-slugify-20261008-151900`
 
 A toy task on a throwaway repo (2026-10-08): implement `slugify` with accent transliteration, plus tests. Capped at 1 part, 1 round and 8 minutes per agent. Fable 5.1 (`claude-fable-5-1`) planned and judged. There were no reference images: the plan names the output of the `slugify` npm package as the reference.
 
@@ -37,6 +37,37 @@ A toy task on a throwaway repo (2026-10-08): implement `slugify` with accent tra
 **What it does and doesn't show:** the loop runs end to end with real agents, and the judge names a real gap that neither builder reported. It does **not** show that two builders plus a critic beat one attempt. The two attempts were close to identical, half a point apart, on a trivial task, in one round.
 
 The record is in [`examples/runs/toy-slugify-20261008-151900/`](examples/runs/toy-slugify-20261008-151900/): the run's own `log.md`, `plan.json`, `report.md` and `verdict.json`, copied unchanged, and a `run.json` derived from them by `scripts/convert-legacy-run.mjs` (`npm test` checks that the derivation still matches). The toy repo itself was in `/tmp` and is gone, so the code from that run isn't here.
+
+## The bench: six tasks scored with hidden tests (2026-11-27)
+
+To test whether the loop is worth it, [`bench/`](bench/) gives six small coding tasks (a CSV parser, a glob matcher, JSON Pointer, semver ranges, slugify with transliteration, a token-bucket rate limiter). Each task's rules are stated in words. Each also has 22 to 55 **hidden tests** that neither the builders nor the judge ever see, run afterwards on every attempt. The design, the reporting rules and the cost estimate were committed before any run. One run per task: Opus and Sol build, Fable 5.2 plans and judges, up to 3 rounds.
+
+**Result: both builders passed every hidden test in round 1, on all six tasks. On these tasks the loop added nothing measurable over a single attempt.** Every run passed in round 1, so no second round was ever needed.
+
+| Task | Opus alone | Sol alone | Final (kept) | Judge's scores, Opus / Sol | Claude $ (API-equiv.) | Codex tokens in |
+|---|---|---|---|---|---|---|
+| csv-parse | 22/22 | 22/22 | 22/22 (Opus) | 9 / 7 | $1.65 | 112,011 |
+| glob-match | 45/45 | 45/45 | 45/45 (Opus) | 9 / 9 | $2.15 | 189,241 |
+| json-pointer | 39/39 | 39/39 | 39/39 (Opus) | 9 / 8 | $2.31 | 172,465 |
+| semver-range | 55/55 | 55/55 | 55/55 (Opus) | 9 / 8 | $3.08 | 158,120 |
+| slugify-translit | 23/23 | 23/23 | 23/23 (Opus) | 9 / 8 | $1.85 | 112,269 |
+| token-bucket | 23/23 | 23/23 | 23/23 (Opus) | 9 / 7 | $2.08 | 113,064 |
+
+"Alone" is that builder's round-1 attempt, made before any judging. All numbers are from `node bench/report.mjs examples/runs`.
+
+**Real cost:** 24 agent calls (18 Claude, 6 Codex). Claude's API-equivalent cost was $13.12, as usage against a Max plan, not a bill. Codex used 857,170 input and 35,896 output tokens. The estimate made beforehand was up to 60 calls and $25–50; every run stopped after round 1.
+
+**What it shows:**
+- **On small tasks with precise rules, one attempt was enough.** Either model alone, working from Fable's plan, already passed everything. The second builder and the judge cost 4 calls per task instead of 2, for no measurable gain. That's the clearest answer so far to "when doesn't it help".
+- **The judge kept Opus's attempt all six times**, with Opus labelled A twice and B four times. On the hidden tests, every one of those picks was a tie.
+- **The judge saw things the hidden tests didn't.** In two tasks, its reasons named a behaviour difference between the attempts. Running the attempts' code afterwards confirmed both (`node bench/posthoc-probes.mjs`). These checks were added after the runs, so they are not part of the pre-registered score.
+  - **token-bucket:** with capacity 0.3, `tryTake(0.1 + 0.2)` returns true for Opus's attempt and false for Sol's. The reference solution returns true. The judge itself noted that rules 4 and 8 conflict at that boundary, so Sol's answer is a literal reading of rule 4 rather than plainly wrong.
+  - **slugify:** `"Ǿre ǽsir"` becomes `"ore-aesir"` with Opus's attempt and `"re-sir"` with Sol's. My own reference solution also gives `"re-sir"`, so the hidden tests share that blind spot.
+- **Whether the judge's preference is quality or self-preference, this data can't tell.** Its 6-of-6 preference for Opus may reflect real quality: in two cases there's a confirmed difference, and Opus generally wrote more thorough tests. It may also be a Claude judge favouring a Claude builder.
+
+**What it doesn't show:** whether the loop helps on harder, larger or less specified work, which is where it should; anything about visual tasks; or run-to-run variance (one run per task). [`bench/PROPOSAL-harder-tasks.md`](bench/PROPOSAL-harder-tasks.md) proposes the next experiment, and a cheap test of the self-preference question.
+
+The records are in `examples/runs/bench-*/`: each has `run.json`, `score.json`, the plan, exactly what the judge was shown and its verdict, and `attempts.bundle`, a git bundle of every attempt. `npm test` re-scores every attempt from those bundles and checks the results match `score.json`.
 
 ## Run it
 
@@ -60,7 +91,7 @@ Each run writes to `runs/<run-id>/` (ignored by git; `--runs DIR` puts it elsewh
 
 Open [`viz/index.html`](viz/index.html) in a browser; it needs no server. It replays a recorded run step by step: the task, both builders working at once (bars drawn to scale with their real durations), each attempt's check result, the judge's blind scores and reasons, the unblinding, and then the result or the loop back to the next round. A whole one-round run plays in about 15 seconds.
 
-It bundles the runs in `examples/runs/`: the real `toy-slugify` run, and `dry-run-demo`, a dry run with fake agents that shows the loop going through several rounds (the page labels it as such; its scores and reasons are placeholders). "Open a run.json" replays any run from your own `runs/` folder. To bundle another run, read its `run.json`, copy it to `examples/runs/<run-id>/`, and run `node scripts/build-viz-data.mjs`. To embed the page in a site, see [`viz/EMBED.md`](viz/EMBED.md).
+It bundles the runs in `examples/runs/`: the six bench runs (shown with their hidden-test results), the real `toy-slugify` run, and `dry-run-demo`, a dry run with fake agents that shows the loop going through several rounds (the page labels it as such; its scores and reasons are placeholders). "Open a run.json" replays any run from your own `runs/` folder. To bundle another run, read its `run.json`, copy it to `examples/runs/<run-id>/`, and run `node scripts/build-viz-data.mjs`. To embed the page in a site, see [`viz/EMBED.md`](viz/EMBED.md).
 
 ### Spec
 
@@ -110,14 +141,17 @@ Every field:
 - **Claude side:** every call reports an API-equivalent cost. On a Max plan that is usage against your 5-hour and weekly limits, not a bill; check `/usage` before and after.
 - **Codex side:** counts against your ChatGPT plan. Token counts are logged when the CLI reports them.
 - **To spend less:** start with `--parts 1 --rounds 2`, and use fewer, bigger parts.
+- **What real runs have cost so far:** the six bench runs each took 4 calls and one round. Each cost $1.65–$3.08 of Claude API-equivalent usage, and 112k–189k Codex input tokens for its one Codex call.
 
 ## Limits, and what has gone wrong
 
-- **Thin evidence.** One real run, of a toy task, in one round. There is no comparison yet against a single builder, or against a builder grading itself. [`bench/`](bench/) sets out the smallest experiment that could say something (six tasks scored with hidden tests, judged by Fable 5.2), written down before any of it is run.
-- **The judge reads; it doesn't run.** In the real run, the planner wrote a "done when" that told the judge to run the npm `slugify` package. The judge can't, and its reasons still say "verified on all required inputs": that verification was reading the code and the test output. The planner is now told the judge can't execute anything, and that executable checks belong in `check`. That change hasn't been through a real run yet.
-- **Screenshots haven't been judged for real.** The real run had no reference images and no screenshots, so the visual path (the main reason the loop exists) has only run with fake agents.
-- **Blindness had leaks, now fixed but only tested with fake agents.** Worktree, branch and screenshot folder names used to contain the builder's name, and check output reached the judge raw, so a stack trace could name the builder. The judge also ran inside the run folder, next to a log that maps labels to builders. `test/dry-run.test.mjs` checks that nothing the judge is shown names a builder or points at the run folder, and it fails if either leak comes back. A builder can still give itself away by style, or by signing its code.
-- **Builders drift.** Both builders in the real run edited `package.json` without being asked; the judge caught it.
+- **No evidence yet that the loop helps.** Seven real runs: the toy run and the six bench tasks. All seven passed in round 1, so **the core of the loop (a gap fed back into a second round) has never run with real agents.** On the bench, a single attempt already passed every hidden test. Harder tasks are the next step ([`bench/PROPOSAL-harder-tasks.md`](bench/PROPOSAL-harder-tasks.md)).
+- **The judge reads; it doesn't run.** In the toy run, the planner wrote a "done when" that told the judge to run the npm `slugify` package. The judge can't, and its reasons still say "verified on all required inputs": that verification was reading the code and the test output. The planner is now told the judge can't execute anything, and that executable checks belong in `check`. In the six bench runs since, a search of the plans found none that asked the judge to run anything.
+- **Screenshots haven't been judged for real.** No real run has had reference images or screenshots, so the visual path (the main reason the loop exists) has only run with fake agents.
+- **Blindness had leaks, now fixed.** Worktree, branch and screenshot folder names used to contain the builder's name, and check output reached the judge raw, so a stack trace could name the builder. The judge also ran inside the run folder, next to a log that maps labels to builders. `test/dry-run.test.mjs` checks that nothing the judge is shown names a builder or points at the run folder, and it fails if either leak comes back. None of the six bench runs' judge prompts names a builder. A builder can still give itself away by style, or by signing its code.
+- **A Claude judge preferred the Claude builder six times out of six on the bench.** Some of that is backed by confirmed differences; how much is self-preference is untested.
+- **Builders and the judge run with your own Claude Code setup.** `claude -p` loads the user's settings, so hooks and global instructions on the machine reach the builders and the judge. In one bench run, a local hook's instruction surfaced in Opus's closing note (redacted in the committed record). For comparable runs, use a clean Claude Code configuration.
+- **Builders drift.** Both builders in the toy run edited `package.json` without being asked; the judge caught it.
 - **Old runs are partial.** Runs before `run.json` didn't save the spec, timings to the millisecond, or diffs; the converter leaves those fields null.
 - **Your code goes to two vendors.** Sol sends what it reads to OpenAI, Fable and Opus send it to Anthropic. Don't run this on client or confidential code.
 - Codex is given only the first 4 reference images.

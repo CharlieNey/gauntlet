@@ -123,6 +123,9 @@ blockquote { margin: 6px 0 0; padding: 6px 0 6px 12px; border-left: 3px solid va
 .lane-who .clock { margin-left: auto; color: var(--ink); }
 .lane-out .as { color: var(--lamp-ink); font-weight: 600; visibility: hidden; }
 .lane-out .as.show { visibility: visible; }
+.lane-out .hid { color: var(--ink); font-weight: 600; visibility: hidden; }
+.lane-out .hid.show { visibility: visible; }
+.hid-res { margin-top: 10px; padding-top: 10px; border-top: 1.5px solid var(--rule); }
 .bar { position: relative; height: 10px; margin: 4px 0; background: var(--paper-3); }
 .fill { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--ink-2); }
 .lane.done .fill { background: var(--ink); }
@@ -237,7 +240,7 @@ function header() {
   const t = run.totals ?? {};
   const rounds = run.parts.reduce((n, p) => n + p.rounds.length, 0);
   const bits = [
-    `<b>${run.dryRun ? 'Dry run' : 'Real run'}</b>`,
+    `<b>${run.dryRun ? 'Dry run' : run.bench ? 'Real run, bench task' : 'Real run'}</b>`,
     run.startedAt ? esc(run.startedAt.slice(0, 10)) : null,
     `${plural(run.parts.length, 'part')}, ${plural(rounds, 'round')}`,
     t.calls != null ? plural(t.calls, 'agent call') : null,
@@ -248,7 +251,7 @@ function header() {
   const banner = $('#banner');
   banner.hidden = !run.dryRun;
   banner.textContent = run.dryRun ? 'Dry run: fake agents and no model calls. It shows how the loop moves through rounds; its scores and reasons are placeholders, not results.' : '';
-  $('#source').innerHTML = `Replaying <code>${esc(run.id)}</code> from its run.json. Every number on this page comes from that file.${run.source && run.source !== 'harness' ? ` ${esc(run.source)}` : ''}`;
+  $('#source').innerHTML = `Replaying <code>${esc(run.id)}</code> from its run.json${run.bench ? ', with the hidden-test results from its score.json' : ''}. Every number on this page comes from ${run.bench ? 'those files' : 'that file'}.${run.source && run.source !== 'harness' ? ` ${esc(run.source)}` : ''}`;
 }
 
 // ── Parts and rounds ─────────────────────────────────────────────────────────
@@ -305,7 +308,7 @@ function stage(st) {
     return `<div class="lane${building ? '' : ' done'}" data-b="${esc(name)}">
       <div class="lane-who"><b>${esc(cap(name))}</b><span class="mono">${esc(b.model ?? '')}</span><span class="clock mono">${building ? '' : esc(fmt(b.ms))}</span></div>
       <div class="bar" aria-hidden="true"><span class="fill" style="width:${building ? 0 : widthPct(b.ms)}%"></span></div>
-      <div class="lane-out mono"><span class="res">${res}</span>${label ? `<span class="as${lv >= 3 ? ' show' : ''}">judged as ${label}</span>` : ''}</div></div>`;
+      <div class="lane-out mono"><span class="res">${res}</span>${label ? `<span class="as${lv >= 3 ? ' show' : ''}">judged as ${label}</span>` : ''}${hiddenOf(round, name) ? `<span class="hid${lv >= 4 ? ' show' : ''}">hidden tests ${hiddenOf(round, name).passed}/${run.bench.hiddenTotal}</span>` : ''}</div></div>`;
   }).join('');
   const buildHtml = `${round.gap ? `<p class="gap-in">Instruction from the last verdict:</p><blockquote>${esc(round.gap)}</blockquote><div style="height:10px"></div>` : ''}<div class="lanes">${lanes}</div>`;
 
@@ -348,10 +351,30 @@ function stage(st) {
       ${j?.biggestGap ? `<p style="margin-top:8px">The gap left:</p><blockquote>${esc(j.biggestGap)}</blockquote>` : ''}`;
   }
 
+  resultHtml += hiddenHtml(round);
+
   return station(lv, [0, 0], { name: `Part ${st.p + 1} of ${run.parts.length}`, sub: `planned by ${esc(run.models?.orchestrator ?? 'the planner')}`, html: task })
     + station(lv, [1, 1], { name: `Build · round ${n}`, sub: 'both at once, each in its own git worktree', double: true, html: buildHtml, wait: 'Starts when the plan is ready.' })
     + station(lv, [2, 3], { name: 'Judge', sub: `${esc(j?.model ?? run.models?.orchestrator ?? '')}${j ? ` · ${esc(fmt(j.ms))}` : ''} · sees A and B only`, html: judgeHtml, wait: 'Waits for both attempts.' })
     + station(lv, [4, 4], { name: 'Result', html: resultHtml, wait: 'Waits for the verdict.' });
+}
+
+// Bench runs carry hidden-test results (from score.json): scored after the run, never shown to
+// the builders or the judge.
+function hiddenOf(round, builder) {
+  const a = run.bench?.attempts.find((x) => x.round === round.round && x.builder === builder);
+  return a && a.passed != null ? a : null;
+}
+function hiddenList(round) {
+  return builderOrder(run).map((b) => [b, hiddenOf(round, b)]).filter(([, a]) => a);
+}
+function hiddenHtml(round) {
+  const xs = hiddenList(round);
+  if (!xs.length) return '';
+  const total = run.bench.hiddenTotal;
+  const all = xs.every(([, a]) => a.passed === total);
+  const note = all ? ` ${xs.length === 2 ? 'Both attempts' : 'Every attempt'} passed all ${total}, so on these tests the judge’s choice made no difference.` : '';
+  return `<p class="hid-res"><b>Hidden tests</b>, run afterwards (neither the builders nor the judge saw them): ${xs.map(([b, a]) => `${esc(cap(b))} ${a.passed}/${total}`).join(' · ')}.${note}</p>`;
 }
 
 function caption(st) {
@@ -365,7 +388,9 @@ function caption(st) {
   const j = round.judge;
   if (st.kind === 'judge') return `The judge sees only “A” and “B”, in random order: each attempt’s check output and diff${run.bar?.images?.length ? ', and screenshots next to the reference' : ''}. It never learns who built which. A failed check can’t win.`;
   if (st.kind === 'reveal') return `Unblinded after the verdict: ${Object.keys(j.labels).sort().map((L) => `${L} was ${cap(j.labels[L])}`).join(', ')}.`;
-  if (round.passed) return `The winner beat the reference, so this part is done.${st.p < run.parts.length - 1 ? ' The next part starts from its commit.' : ''}`;
+  const hidden = hiddenList(round);
+  const afterwards = hidden.length ? ` Afterwards, the hidden tests: ${hidden.map(([b, a]) => `${cap(b)} ${a.passed}/${run.bench.hiddenTotal}`).join(', ')}.` : '';
+  if (round.passed) return `The winner beat the reference, so this part is done.${st.p < run.parts.length - 1 ? ' The next part starts from its commit.' : ''}${afterwards}`;
   if (st.r < part.rounds.length - 1) return `It didn’t beat the reference yet, so the loop goes round again from the best attempt.`;
   return `The part stopped without beating the reference.`;
 }

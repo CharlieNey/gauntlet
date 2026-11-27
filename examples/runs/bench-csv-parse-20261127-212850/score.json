@@ -1,0 +1,31 @@
+{
+  "format": "gauntlet-bench-score/1",
+  "task": "csv-parse",
+  "runId": "bench-csv-parse-20261127-212850",
+  "dryRun": false,
+  "hiddenTotal": 22,
+  "base": {
+    "commit": "e74346baaade03caa850a2c6435bf9dadd4230f8",
+    "passed": 0
+  },
+  "attempts": [
+    {
+      "part": "parse-csv",
+      "round": 1,
+      "builder": "opus",
+      "commit": "ca9cd88f11177ac4f0f073046dbeb141d363f5e0",
+      "check": "passed",
+      "passed": 22,
+      "timedOut": false
+    },
+    {
+      "part": "parse-csv",
+      "round": 1,
+      "builder": "sol",
+      "commit": "a0afc3e7207032cc3d28d7ce3e7a1113f369c018",
+      "check": "passed",
+      "passed": 22,
+      "timedOut": false
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "format": "gauntlet-bench-score/1",
+  "task": "semver-range",
+  "runId": "bench-semver-range-20261127-213637",
+  "dryRun": false,
+  "hiddenTotal": 55,
+  "base": {
+    "commit": "e848806028a6464d1625896f62fe03f2603df1cd",
+    "passed": 0
+  },
+  "attempts": [
+    {
+      "part": "semver-satisfies",
+      "round": 1,
+      "builder": "opus",
+      "commit": "bd524d17d547700d497ea44339b86bc4a0273f38",
+      "check": "passed",
+      "passed": 55,
+      "timedOut": false
+    },
+    {
+      "part": "semver-satisfies",
+      "round": 1,
+      "builder": "sol",
+      "commit": "179e0865c532bb4d7f284ac22d69af9b0384a0aa",
+      "check": "passed",
+      "passed": 55,
+      "timedOut": false
+    }
+  ]
+}

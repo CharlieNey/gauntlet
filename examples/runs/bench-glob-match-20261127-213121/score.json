@@ -1,0 +1,31 @@
+{
+  "format": "gauntlet-bench-score/1",
+  "task": "glob-match",
+  "runId": "bench-glob-match-20261127-213121",
+  "dryRun": false,
+  "hiddenTotal": 45,
+  "base": {
+    "commit": "b385231e217d2fad3f9091e661f3423ee9fb710c",
+    "passed": 0
+  },
+  "attempts": [
+    {
+      "part": "glob-matches",
+      "round": 1,
+      "builder": "opus",
+      "commit": "ee1b77d8e94951e13ff5a7a7d10e81f7470c7b4f",
+      "check": "passed",
+      "passed": 45,
+      "timedOut": false
+    },
+    {
+      "part": "glob-matches",
+      "round": 1,
+      "builder": "sol",
+      "commit": "ed53880e40b5e3782470ffa292036523e2ad4360",
+      "check": "passed",
+      "passed": 45,
+      "timedOut": false
+    }
+  ]
+}

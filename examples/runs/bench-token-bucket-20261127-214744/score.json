@@ -1,0 +1,31 @@
+{
+  "format": "gauntlet-bench-score/1",
+  "task": "token-bucket",
+  "runId": "bench-token-bucket-20261127-214744",
+  "dryRun": false,
+  "hiddenTotal": 23,
+  "base": {
+    "commit": "fffd99a40cabc6ac3a3d30c68140b2f74291efdf",
+    "passed": 0
+  },
+  "attempts": [
+    {
+      "part": "token-bucket-limiter",
+      "round": 1,
+      "builder": "opus",
+      "commit": "0c6c222b7808c5be1cc9e13bbaaebd0c31f301d1",
+      "check": "passed",
+      "passed": 23,
+      "timedOut": false
+    },
+    {
+      "part": "token-bucket-limiter",
+      "round": 1,
+      "builder": "sol",
+      "commit": "2ca5222dc038c3dae606301852e0430b5d7139ff",
+      "check": "passed",
+      "passed": 23,
+      "timedOut": false
+    }
+  ]
+}

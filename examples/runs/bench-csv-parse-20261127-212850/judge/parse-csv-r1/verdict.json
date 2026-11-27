@@ -1,0 +1,33 @@
+{
+  "labels": [
+    {
+      "label": "A",
+      "builder": "opus",
+      "commit": "ca9cd88f11177ac4f0f073046dbeb141d363f5e0"
+    },
+    {
+      "label": "B",
+      "builder": "sol",
+      "commit": "a0afc3e7207032cc3d28d7ce3e7a1113f369c018"
+    }
+  ],
+  "verdict": {
+    "winner": "A",
+    "beatsBar": true,
+    "biggestGap": "No rule violation found in A by reading the parser and tests. Optional hardening only: add a rule-6 test where the offending character follows a CRLF-terminated record and a quoted field with an embedded LF in the same input, and a test asserting that the rule-7 error is thrown for an unterminated quote opened after a blank line.",
+    "candidates": [
+      {
+        "label": "A",
+        "score": 9,
+        "reason": "Correct four-state single-pass machine: lone CR is data, CRLF is handled after a closing quote, the trailing-break and trailing-comma logic is right, the line is counted as LFs before the offending index, and errors are real Error instances. 43 passing tests cite rules 1-10 with exact deepStrictEqual, cover every required edge case, and check instanceof Error."
+      },
+      {
+        "label": "B",
+        "score": 7,
+        "reason": "Parser also reads correct on every rule (the incremental LF counter is equivalent, lone CR after a closing quote throws), and its 11 passing tests meet each required item. But coverage is thinner: many assertions are bundled per test, there is no explicit Error-instance check, and fewer edge cases (no ',a', multiple blank lines, mixed line endings, or CR before CRLF)."
+      }
+    ]
+  },
+  "second": null,
+  "errors": []
+}

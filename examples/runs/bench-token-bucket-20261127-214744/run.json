@@ -1,0 +1,138 @@
+{
+  "format": "gauntlet-run/1",
+  "id": "bench-token-bucket-20261127-214744",
+  "name": "bench-token-bucket",
+  "source": "harness",
+  "dryRun": false,
+  "startedAt": "2026-11-27T21:47:44.941Z",
+  "finishedAt": "2026-11-27T21:52:08.971Z",
+  "repo": "repo",
+  "base": "fffd99a40",
+  "goal": "Implement createLimiter({ capacity, refillPerSecond, now }) in src/limiter.mjs: a token-bucket rate limiter. It returns { tryTake(n = 1), available() }. Rules:\n1. The bucket starts full, with capacity tokens.\n2. Tokens refill continuously at refillPerSecond, measured with now() (milliseconds; defaults to Date.now). The bucket never holds more than capacity.\n3. tryTake(n): if at least n tokens are available, remove n and return true. Otherwise return false and remove nothing.\n4. n may be fractional. If n is not a positive finite number, tryTake throws a RangeError. Asking for more than capacity just returns false.\n5. available() returns the current number of tokens (after refilling), without taking any.\n6. capacity must be a positive finite number and refillPerSecond a finite number >= 0; otherwise createLimiter throws a RangeError.\n7. If now() goes backwards, treat it as no time passing: add nothing, and measure later refills from the new, earlier reading.\n8. Comparisons allow for floating-point error: a request for n succeeds when available tokens are at least n - 1e-9, and available() never returns a negative number.\nAdd tests in test/ for these rules, with a fake clock. Use only Node built-ins.",
+  "bar": {
+    "notes": "There is no reference implementation to compare with: the bar is the numbered rules in the goal. A demanding reviewer accepts an attempt only if every rule holds.",
+    "images": []
+  },
+  "check": "npm test --silent",
+  "caps": {
+    "maxParts": 1,
+    "maxRounds": 3,
+    "agentTimeoutMin": 15,
+    "wallClockMin": 95
+  },
+  "models": {
+    "orchestrator": "claude-fable-5-2",
+    "builders": {
+      "opus": "claude-opus-5-5",
+      "sol": "gpt-6.1-sol"
+    },
+    "secondCritic": null
+  },
+  "plan": {
+    "ms": 21135,
+    "costUsd": 0.4422802,
+    "parts": [
+      {
+        "id": "token-bucket-limiter",
+        "title": "Token-bucket limiter with rule-by-rule tests",
+        "goal": "Replace the stub in src/limiter.mjs with a working createLimiter({ capacity, refillPerSecond, now = Date.now }) returning { tryTake(n = 1), available() }, using only Node built-ins and no new dependencies. Behaviour, by rule: (1) bucket starts with capacity tokens. (2) Refill lazily on every tryTake/available call: add (elapsed ms / 1000) * refillPerSecond, clamp to capacity, record the reading as the new reference time. (3) tryTake(n) removes n and returns true when enough tokens are available; otherwise returns false and leaves the token count unchanged. (4) n may be fractional; n that is not a positive finite number (0, negative, NaN, Infinity, -Infinity, non-number such as '1' or null) throws RangeError; n > capacity returns false without throwing. Validate n before anything else so an invalid call does not change state. (5) available() returns the post-refill token count and takes nothing. (6) createLimiter throws RangeError unless capacity is a positive finite number and refillPerSecond is a finite number >= 0 (0 is valid: never refills). (7) If now() returns a value earlier than the last reading, add nothing and store the earlier reading as the new reference, so later refills are measured from it. (8) tryTake(n) succeeds when tokens >= n - 1e-9; the stored count must not go negative after such a take (clamp at 0), and available() never returns a negative number.\n\nExtend test/limiter.test.mjs (keep the two existing tests; `npm test` runs node --test test/*.test.mjs) with node:test + node:assert/strict tests driven by a fake clock (a mutable variable passed as now). Name each test so its rule is identifiable in the output (e.g. prefix 'rule 7:'). Cover at least: starts full via available(); partial/fractional refill at exact times (e.g. 250 ms at 2/s = 0.5 tokens); cap at capacity after a long idle; failed tryTake leaves available() unchanged; fractional take; each invalid n throws RangeError and leaves tokens unchanged; n > capacity returns false; available() is non-consuming when called repeatedly; each invalid capacity (0, negative, NaN, Infinity, non-number) and refillPerSecond (negative, NaN, Infinity) throws RangeError, while refillPerSecond 0 is accepted and never refills; clock going backwards adds nothing AND a later forward step refills measured from the earlier reading (e.g. drain at t=1000, go to t=500 -> 0 tokens, then t=1500 at 1/s -> exactly 1 token, not 0.5); epsilon: a bucket holding n minus float error (e.g. after 0.1+0.2-style accumulation or tokens within 1e-9 below n) satisfies tryTake(n), a shortfall clearly larger than 1e-9 does not, and available() is >= 0 afterwards; default now works when omitted (no fake clock, just starts full).",
+        "doneWhen": "The `npm test --silent` output shows every test passing with zero failures, zero skipped/todo, and the two original tests still present and passing. The diff shows: (a) src/limiter.mjs implements all eight rules as described, with no imports beyond Node built-ins, no timers, RangeError (not Error/TypeError) for invalid capacity, refillPerSecond and n, validation of n before state changes, clamping to capacity on refill, the reference time updated to the earlier reading when the clock goes backwards, the `n - 1e-9` tolerance in the take comparison, and a guard keeping tokens/available() non-negative; a judge reading the code finds no input for which any numbered rule fails. (b) test/limiter.test.mjs contains at least one test with real assertions for each of rules 1-8, all using an injected fake clock (except a default-clock smoke test), including specifically: failed take leaves available() unchanged; every invalid-n and invalid-config class listed in the goal asserted with assert.throws(..., RangeError); refillPerSecond 0 accepted; n > capacity returns false; backwards clock followed by a forward step asserting refill is measured from the earlier reading; an epsilon test where a take succeeds despite a sub-1e-9 shortfall and available() is then >= 0. No test is weakened, skipped, or asserting only truthiness where an exact value is determinable; package.json has no added dependencies.",
+        "files": [
+          "src/limiter.mjs",
+          "test/limiter.test.mjs"
+        ]
+      }
+    ]
+  },
+  "parts": [
+    {
+      "id": "token-bucket-limiter",
+      "title": "Token-bucket limiter with rule-by-rule tests",
+      "goal": "Replace the stub in src/limiter.mjs with a working createLimiter({ capacity, refillPerSecond, now = Date.now }) returning { tryTake(n = 1), available() }, using only Node built-ins and no new dependencies. Behaviour, by rule: (1) bucket starts with capacity tokens. (2) Refill lazily on every tryTake/available call: add (elapsed ms / 1000) * refillPerSecond, clamp to capacity, record the reading as the new reference time. (3) tryTake(n) removes n and returns true when enough tokens are available; otherwise returns false and leaves the token count unchanged. (4) n may be fractional; n that is not a positive finite number (0, negative, NaN, Infinity, -Infinity, non-number such as '1' or null) throws RangeError; n > capacity returns false without throwing. Validate n before anything else so an invalid call does not change state. (5) available() returns the post-refill token count and takes nothing. (6) createLimiter throws RangeError unless capacity is a positive finite number and refillPerSecond is a finite number >= 0 (0 is valid: never refills). (7) If now() returns a value earlier than the last reading, add nothing and store the earlier reading as the new reference, so later refills are measured from it. (8) tryTake(n) succeeds when tokens >= n - 1e-9; the stored count must not go negative after such a take (clamp at 0), and available() never returns a negative number.\n\nExtend test/limiter.test.mjs (keep the two existing tests; `npm test` runs node --test test/*.test.mjs) with node:test + node:assert/strict tests driven by a fake clock (a mutable variable passed as now). Name each test so its rule is identifiable in the output (e.g. prefix 'rule 7:'). Cover at least: starts full via available(); partial/fractional refill at exact times (e.g. 250 ms at 2/s = 0.5 tokens); cap at capacity after a long idle; failed tryTake leaves available() unchanged; fractional take; each invalid n throws RangeError and leaves tokens unchanged; n > capacity returns false; available() is non-consuming when called repeatedly; each invalid capacity (0, negative, NaN, Infinity, non-number) and refillPerSecond (negative, NaN, Infinity) throws RangeError, while refillPerSecond 0 is accepted and never refills; clock going backwards adds nothing AND a later forward step refills measured from the earlier reading (e.g. drain at t=1000, go to t=500 -> 0 tokens, then t=1500 at 1/s -> exactly 1 token, not 0.5); epsilon: a bucket holding n minus float error (e.g. after 0.1+0.2-style accumulation or tokens within 1e-9 below n) satisfies tryTake(n), a shortfall clearly larger than 1e-9 does not, and available() is >= 0 afterwards; default now works when omitted (no fake clock, just starts full).",
+      "doneWhen": "The `npm test --silent` output shows every test passing with zero failures, zero skipped/todo, and the two original tests still present and passing. The diff shows: (a) src/limiter.mjs implements all eight rules as described, with no imports beyond Node built-ins, no timers, RangeError (not Error/TypeError) for invalid capacity, refillPerSecond and n, validation of n before state changes, clamping to capacity on refill, the reference time updated to the earlier reading when the clock goes backwards, the `n - 1e-9` tolerance in the take comparison, and a guard keeping tokens/available() non-negative; a judge reading the code finds no input for which any numbered rule fails. (b) test/limiter.test.mjs contains at least one test with real assertions for each of rules 1-8, all using an injected fake clock (except a default-clock smoke test), including specifically: failed take leaves available() unchanged; every invalid-n and invalid-config class listed in the goal asserted with assert.throws(..., RangeError); refillPerSecond 0 accepted; n > capacity returns false; backwards clock followed by a forward step asserting refill is measured from the earlier reading; an epsilon test where a take succeeds despite a sub-1e-9 shortfall and available() is then >= 0. No test is weakened, skipped, or asserting only truthiness where an exact value is determinable; package.json has no added dependencies.",
+      "status": "passed",
+      "kept": {
+        "builder": "opus",
+        "commit": "0c6c222b7808c5be1cc9e13bbaaebd0c31f301d1"
+      },
+      "rounds": [
+        {
+          "round": 1,
+          "gap": null,
+          "builds": [
+            {
+              "builder": "opus",
+              "model": "claude-opus-5-5",
+              "slot": "token-bucket-limiter-r1-af2766",
+              "startMs": 21201,
+              "ms": 214403,
+              "ok": true,
+              "error": null,
+              "commit": "0c6c222b7808c5be1cc9e13bbaaebd0c31f301d1",
+              "check": "passed",
+              "summary": "How I checked it: `npm test --silent` shows 28 tests, 28 passed, 0 failed, 0 skipped, 0 todo. I also broke the code on purpose 15 ways (no clamp, no tolerance, no cap, keeping the later time when the clock goes backwards, wrong error type, accepting a rate of 0 as invalid, and others); the tests caught every one, and the original file was restored. /  / Still missing: nothing is required, but rules 4 and 8 conflict for a request less than 1e-9 above capacity, and I let the tolerance win: `tryTake(0.1 + 0.2)` on a bucket of 0.3 returns `true`, and a test says so. Also, `createLimiter(null)` throws `TypeError` rather than `RangeError`, while `createLimiter()` with no argument throws `RangeError`.",
+              "diffStat": "src/limiter.mjs       |  60 +++++++++-\n test/limiter.test.mjs | 325 ++++++++++++++++++++++++++++++++++++++++++++++++++\n 2 files changed, 382 insertions(+), 3 deletions(-)",
+              "costUsd": 0.9240403999999998,
+              "tokens": null
+            },
+            {
+              "builder": "sol",
+              "model": "gpt-6.1-sol",
+              "slot": "token-bucket-limiter-r1-f529ce",
+              "startMs": 21227,
+              "ms": 71172,
+              "ok": true,
+              "error": null,
+              "commit": "2ca5222dc038c3dae606301852e0430b5d7139ff",
+              "check": "passed",
+              "summary": "Implemented all eight rules and fake-clock tests, preserving both original tests. / Checked with `npm test --silent`: 40 passed, zero failures/skips/todos; diff check passed. / Missing: nothing.",
+              "diffStat": "src/limiter.mjs       |  35 +++++++++++-\n test/limiter.test.mjs | 147 ++++++++++++++++++++++++++++++++++++++++++++++++++\n 2 files changed, 181 insertions(+), 1 deletion(-)",
+              "costUsd": null,
+              "tokens": {
+                "input": 113064,
+                "output": 3036
+              }
+            }
+          ],
+          "judge": {
+            "model": "claude-fable-5-2",
+            "startMs": 235915,
+            "ms": 28063,
+            "costUsd": 0.7153056,
+            "labels": {
+              "A": "sol",
+              "B": "opus"
+            },
+            "winner": "B",
+            "kept": "opus",
+            "beatsBar": true,
+            "biggestGap": "Rules 4 and 8 conflict for n in (capacity, capacity + 1e-9]: B returns true there (rule 8's tolerance applied to the capacity comparison, e.g. tryTake(0.1 + 0.2) on a 0.3 bucket), A returns false. Keep B's behaviour, but state the chosen reading explicitly in the createLimiter doc comment, and keep the tests that pin both sides (2 + 1e-6 returns false; 0.1 + 0.2 on capacity 0.3 returns true). Optionally split the looped invalid-n and invalid-config assertions into one named test per value so each class shows in the output.",
+            "scores": [
+              {
+                "label": "A",
+                "score": 7,
+                "reason": "Correct, compact implementation with per-value tests for every rule, but the explicit `n > capacity` hard reject breaks rule 8's tolerance for a full bucket (capacity 0.3, tryTake(0.1 + 0.2) fails forever) and a test locks that in; epsilon coverage is thinner, with no accumulation case."
+              },
+              {
+                "label": "B",
+                "score": 9,
+                "reason": "All eight rules hold on reading the code: n validated before any clock read, refill clamped, backwards reading adopted as reference, `n - 1e-9` tolerance, clamp at 0, RangeError even for createLimiter(). Tests are exact-valued and broader (backwards clock via tryTake, accumulation error, exact n - 1e-9 boundary, shortfall above epsilon, mocked Date.now default). Only caveat is that n above capacity by under 1e-9 succeeds, which is a defensible reading of rule 8."
+              }
+            ],
+            "second": null,
+            "error": null
+          },
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "calls": 4,
+    "claudeUsd": 2.0816261999999996,
+    "codexTokens": {
+      "input": 113064,
+      "output": 3036
+    }
+  }
+}

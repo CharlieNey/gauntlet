@@ -1,0 +1,33 @@
+{
+  "labels": [
+    {
+      "label": "A",
+      "builder": "sol",
+      "commit": "2ca5222dc038c3dae606301852e0430b5d7139ff"
+    },
+    {
+      "label": "B",
+      "builder": "opus",
+      "commit": "0c6c222b7808c5be1cc9e13bbaaebd0c31f301d1"
+    }
+  ],
+  "verdict": {
+    "winner": "B",
+    "beatsBar": true,
+    "biggestGap": "Rules 4 and 8 conflict for n in (capacity, capacity + 1e-9]: B returns true there (rule 8's tolerance applied to the capacity comparison, e.g. tryTake(0.1 + 0.2) on a 0.3 bucket), A returns false. Keep B's behaviour, but state the chosen reading explicitly in the createLimiter doc comment, and keep the tests that pin both sides (2 + 1e-6 returns false; 0.1 + 0.2 on capacity 0.3 returns true). Optionally split the looped invalid-n and invalid-config assertions into one named test per value so each class shows in the output.",
+    "candidates": [
+      {
+        "label": "A",
+        "score": 7,
+        "reason": "Correct, compact implementation with per-value tests for every rule, but the explicit `n > capacity` hard reject breaks rule 8's tolerance for a full bucket (capacity 0.3, tryTake(0.1 + 0.2) fails forever) and a test locks that in; epsilon coverage is thinner, with no accumulation case."
+      },
+      {
+        "label": "B",
+        "score": 9,
+        "reason": "All eight rules hold on reading the code: n validated before any clock read, refill clamped, backwards reading adopted as reference, `n - 1e-9` tolerance, clamp at 0, RangeError even for createLimiter(). Tests are exact-valued and broader (backwards clock via tryTake, accumulation error, exact n - 1e-9 boundary, shortfall above epsilon, mocked Date.now default). Only caveat is that n above capacity by under 1e-9 succeeds, which is a defensible reading of rule 8."
+      }
+    ]
+  },
+  "second": null,
+  "errors": []
+}

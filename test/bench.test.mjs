@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { checkTask, listTasks, makeTaskRepo, scoreCommit, TASKS } from '../bench/lib.mjs';
+import { runProbes } from '../bench/posthoc-probes.mjs';
 import { analyse, load, render } from '../bench/report.mjs';
 import { BENCH_ORCHESTRATOR, main } from '../bench/run.mjs';
 import { run } from '../lib/sh.mjs';
@@ -104,4 +105,39 @@ test('report: a hand-made two-round record (test data, not a result) is counted 
 	const text = render([r]);
 	assert.match(text, /\| example \| 12\/20 \| 15\/20 \| 15\/20 \(sol\) \| 17\/20 \(opus\) \| 2 \| 1 right, 1 wrong \|/);
 	assert.match(text, /Final vs the better of the round-1 attempts .*: better in 1, the same in 0, worse in 0/);
+});
+
+// The recorded bench runs in examples/runs: their scores must be reproducible from the committed
+// attempts, so nobody has to take score.json on trust.
+const EXAMPLES = path.join(TASKS, '..', '..', 'examples', 'runs');
+const benchRuns = fs.readdirSync(EXAMPLES).filter((d) => fs.existsSync(path.join(EXAMPLES, d, 'attempts.bundle')));
+
+test('there are six recorded bench runs, all real, all judged by Fable 5.2', () => {
+	assert.equal(benchRuns.length, 6);
+	for (const id of benchRuns) {
+		const record = JSON.parse(fs.readFileSync(path.join(EXAMPLES, id, 'run.json'), 'utf8'));
+		assert.equal(record.dryRun, false);
+		assert.equal(record.models.orchestrator, 'claude-fable-5-2');
+	}
+});
+
+for (const id of benchRuns) {
+	test(`${id}: re-scoring the committed attempts gives score.json`, () => {
+		const score = JSON.parse(fs.readFileSync(path.join(EXAMPLES, id, 'score.json'), 'utf8'));
+		const repo = path.join(tmp, `rescore-${id}`);
+		run('git', ['clone', '-q', path.join(EXAMPLES, id, 'attempts.bundle'), repo]);
+		assert.equal(scoreCommit(score.task, repo, score.base.commit).passed, score.base.passed);
+		for (const a of score.attempts) assert.equal(scoreCommit(score.task, repo, a.commit).passed, a.passed, `${a.builder} round ${a.round}`);
+	});
+}
+
+test('bench/README.md quotes the report of the committed runs unchanged', () => {
+	const readme = fs.readFileSync(path.join(TASKS, '..', 'README.md'), 'utf8');
+	assert.ok(readme.includes(render(load(EXAMPLES))), 'paste the output of: node bench/report.mjs examples/runs');
+});
+
+test('post-hoc probes (added after the runs): the two behaviour differences the judge named', () => {
+	const results = Object.fromEntries(runProbes().map((r) => [r.task, r.outputs]));
+	assert.deepEqual(results['token-bucket'], { opus: 'true', sol: 'false', reference: 'true' });
+	assert.deepEqual(results['slugify-translit'], { opus: '"ore-aesir"', sol: '"re-sir"', reference: '"re-sir"' });
 });

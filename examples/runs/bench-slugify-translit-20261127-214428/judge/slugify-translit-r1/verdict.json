@@ -1,0 +1,33 @@
+{
+  "labels": [
+    {
+      "label": "A",
+      "builder": "sol",
+      "commit": "bd9f1f746d1d612412ce2967ce6864fff117827b"
+    },
+    {
+      "label": "B",
+      "builder": "opus",
+      "commit": "c3b839fab2316c908c7ef8c309c554df5c867787"
+    }
+  ],
+  "verdict": {
+    "winner": "B",
+    "beatsBar": true,
+    "biggestGap": "In test/slug.test.mjs, write the \"already decomposed\" Café case with an explicit escape ('Café') so the decomposed input is verifiable from the source: in the diff it is indistinguishable from the precomposed line above it. Also reconsider throwing RangeError for maxLength: null, which the rules do not ask for.",
+    "candidates": [
+      {
+        "label": "A",
+        "score": 8,
+        "reason": "All six rules read correctly and the lastIndexOf('-', maxLength) truncation is right; tests cover every required case with exact equality, including an explicit ́ decomposed input. Weaker than B because transliteration runs before NFKD, so accented forms of the mapped letters (ǿ, ǽ, Ǣ) decompose to ø/æ afterwards and are dropped as separators; the test suite is also thinner."
+      },
+      {
+        "label": "B",
+        "score": 9,
+        "reason": "All six rules read correctly; transliterating after NFKD and mark stripping also catches ǿ/ǽ/Ǣ. The truncate loop is correct, and 25 passing tests include exhaustive exact-equality cases plus a sweep over every maxLength checking length and no trailing hyphen. No dependencies added. Minor: the decomposed 'Café' literal cannot be told apart from the precomposed one in the diff, and throwing RangeError on invalid maxLength (including null) is a choice the rules do not specify."
+      }
+    ]
+  },
+  "second": null,
+  "errors": []
+}

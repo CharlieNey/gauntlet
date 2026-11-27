@@ -14,7 +14,18 @@ const files = process.argv.length > 2
 	? process.argv.slice(2)
 	: fs.readdirSync(examples).map((d) => path.join(examples, d, 'run.json')).filter((f) => fs.existsSync(f));
 
-const runs = files.map((f) => JSON.parse(fs.readFileSync(f, 'utf8')));
+// A bench run also has score.json beside it: the hidden-test results, attached as `bench` so the
+// replay can show them next to the judge's verdict.
+const benchOf = (score) => ({
+	hiddenTotal: score.hiddenTotal,
+	base: score.base.passed,
+	attempts: score.attempts.map((a) => ({ round: a.round, builder: a.builder, passed: a.passed })),
+});
+const runs = files.map((f) => {
+	const record = JSON.parse(fs.readFileSync(f, 'utf8'));
+	const scoreFile = path.join(path.dirname(f), 'score.json');
+	return fs.existsSync(scoreFile) ? { ...record, bench: benchOf(JSON.parse(fs.readFileSync(scoreFile, 'utf8'))) } : record;
+});
 for (const [i, r] of runs.entries()) if (r.format !== 'gauntlet-run/1') throw new Error(`${files[i]}: not a gauntlet-run/1 record`);
 runs.sort((a, b) => Number(a.dryRun) - Number(b.dryRun) || String(b.startedAt).localeCompare(String(a.startedAt)));
 
