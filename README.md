@@ -2,7 +2,7 @@
 
 A builder/critic loop for coding agents. Two models build competing attempts at the same task, each in its own git worktree. A third model judges them **blind**, against a **reference** you choose. The next round starts from the winner, with the judge's biggest remaining gap as its instruction. A part is done only when the judge says the winner beats the reference.
 
-- **Fable** (`claude-fable-5-1`) plans the work and judges every round.
+- **Fable** (`claude-fable-5-1` by default) plans the work and judges every round. The bench in [`bench/`](bench/) sets Fable 5.2 (`claude-fable-5-2`) instead.
 - **Opus** (`claude-opus-5-5`, through Claude Code) and **Sol** (`gpt-6.1-sol`, through the Codex CLI) build.
 
 About 650 lines of Node, no dependencies. It drives the `claude` and `codex` CLIs, so a run is paid for by your Claude and ChatGPT plans, not an API key.
@@ -23,7 +23,7 @@ About 650 lines of Node, no dependencies. It drives the `claude` and `codex` CLI
 
 ## One real run: `toy-slugify-20261008-151900`
 
-A toy task on a throwaway repo (2026-10-08): implement `slugify` with accent transliteration, plus tests. Capped at 1 part, 1 round and 8 minutes per agent. There were no reference images: the plan names the output of the `slugify` npm package as the reference.
+A toy task on a throwaway repo (2026-10-08): implement `slugify` with accent transliteration, plus tests. Capped at 1 part, 1 round and 8 minutes per agent. Fable 5.1 (`claude-fable-5-1`) planned and judged. There were no reference images: the plan names the output of the `slugify` npm package as the reference.
 
 | Builder | Time | `npm test` | Judge (blind label) | Judge's reason, shortened |
 |---|---|---|---|---|
@@ -113,7 +113,7 @@ Every field:
 
 ## Limits, and what has gone wrong
 
-- **Thin evidence.** One real run, of a toy task, in one round. There is no comparison yet against a single builder, or against a builder grading itself. [`bench/`](bench/) sets out the smallest experiment that could say something (six tasks scored with hidden tests), written down before any of it is run.
+- **Thin evidence.** One real run, of a toy task, in one round. There is no comparison yet against a single builder, or against a builder grading itself. [`bench/`](bench/) sets out the smallest experiment that could say something (six tasks scored with hidden tests, judged by Fable 5.2), written down before any of it is run.
 - **The judge reads; it doesn't run.** In the real run, the planner wrote a "done when" that told the judge to run the npm `slugify` package. The judge can't, and its reasons still say "verified on all required inputs": that verification was reading the code and the test output. The planner is now told the judge can't execute anything, and that executable checks belong in `check`. That change hasn't been through a real run yet.
 - **Screenshots haven't been judged for real.** The real run had no reference images and no screenshots, so the visual path (the main reason the loop exists) has only run with fake agents.
 - **Blindness had leaks, now fixed but only tested with fake agents.** Worktree, branch and screenshot folder names used to contain the builder's name, and check output reached the judge raw, so a stack trace could name the builder. The judge also ran inside the run folder, next to a log that maps labels to builders. `test/dry-run.test.mjs` checks that nothing the judge is shown names a builder or points at the run folder, and it fails if either leak comes back. A builder can still give itself away by style, or by signing its code.

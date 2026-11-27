@@ -33,7 +33,7 @@ Each task states its rules in words (the goal), and starts from a stub with two 
 
 ## The runs
 
-One gauntlet run per task: Opus and Sol build, Fable plans and judges (the harness defaults: `claude-fable-5-1`, `claude-opus-5-5`, `gpt-6.1-sol`), 1 part, up to **3 rounds**, `--keep` so every attempt's commit survives. Each task runs in a fresh git repo in the system temp folder, outside this repo.
+One gauntlet run per task: Opus (`claude-opus-5-5`) and Sol (`gpt-6.1-sol`) build, and **Fable 5.2 (`claude-fable-5-2`) plans and judges**, 1 part, up to **3 rounds**, `--keep` so every attempt's commit survives. In gauntlet one model does both the planning and the judging, so 5.2 does both here. That is set in `bench/run.mjs`, and each run's `run.json` records it. The harness default is Fable 5.1 (`claude-fable-5-1`), and the one recorded run so far (`toy-slugify-20261008-151900`) was planned and judged by 5.1. Each task runs in a fresh git repo in the system temp folder, outside this repo.
 
 Everything compared comes from that same run:
 
@@ -59,7 +59,7 @@ Decided now, before any run:
 
 - Per task, at most 10 calls: 1 plan, then up to 3 rounds of 2 builds and 1 judgement. That's 7 Claude calls and 3 Codex calls; a task that passes in round 1 uses 4.
 - All six tasks: at most 60 calls (42 Claude, 18 Codex).
-- The only real data point (the toy run) cost $0.59 of Claude API-equivalent usage per Claude call and about 85k Codex input tokens per Codex call. These tasks are larger, so my rough estimate is $25–50 API-equivalent (usage against a Max plan, not a bill) and about 1.5M Codex input tokens.
+- The only real data point (the toy run) cost $0.59 of Claude API-equivalent usage per Claude call and about 85k Codex input tokens per Codex call. These tasks are larger, so my rough estimate is $25–50 API-equivalent (usage against a Max plan, not a bill) and about 1.5M Codex input tokens. That run's planner and judge were Fable 5.1; 5.2 may cost differently per call, which the pilot will show.
 - Plan: one task first, as a pilot, to check the plumbing with real agents and the cost, then the other five.
 
 ## Limits, known before running

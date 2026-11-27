@@ -15,6 +15,9 @@ import { run } from '../lib/sh.mjs';
 import { BENCH, checkTask, listTasks, makeTaskRepo, readTask, scoreRun } from './lib.mjs';
 
 const ROOT = path.join(BENCH, '..');
+// The model that plans and judges every bench run (Charlie's choice, 2026-11-27). The harness
+// default, and the one recorded toy run, use claude-fable-5-1. See bench/README.md.
+export const BENCH_ORCHESTRATOR = 'claude-fable-5-2';
 const USAGE = 'usage: node bench/run.mjs <task ...|all> [--dry-run] [--rounds N] [--results DIR] [--keep-work]';
 
 function parseArgs(argv) {
@@ -49,6 +52,7 @@ function benchOne(name, args) {
 		goal: task.goal,
 		barNotes: task.barNotes,
 		check: task.check,
+		models: { orchestrator: BENCH_ORCHESTRATOR },
 		maxParts: 1,
 		maxRounds: args.rounds,
 		agentTimeoutMin: 15,

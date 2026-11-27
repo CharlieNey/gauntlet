@@ -7,7 +7,7 @@ import path from 'node:path';
 import { after, test } from 'node:test';
 import { checkTask, listTasks, makeTaskRepo, scoreCommit, TASKS } from '../bench/lib.mjs';
 import { analyse, load, render } from '../bench/report.mjs';
-import { main } from '../bench/run.mjs';
+import { BENCH_ORCHESTRATOR, main } from '../bench/run.mjs';
 import { run } from '../lib/sh.mjs';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gauntlet-bench-test-'));
@@ -72,7 +72,13 @@ test('dry run: bench/run.mjs runs gauntlet, scores every attempt and saves the r
 	assert.equal(score.attempts.length, 4, '2 rounds × 2 builders');
 	for (const a of score.attempts) assert.equal(a.passed, 0, 'fake builders leave the stub in place');
 	for (const f of ['run.json', 'report.md', 'log.md', 'attempts.bundle']) assert.ok(fs.existsSync(path.join(out, f)), f);
-	assert.match(render(load(results, { includeDry: true })), /\| json-pointer \(dry run\) \| 0\/\d+ \| 0\/\d+ \|/);
+	const record = JSON.parse(fs.readFileSync(path.join(out, 'run.json'), 'utf8'));
+	assert.equal(BENCH_ORCHESTRATOR, 'claude-fable-5-2');
+	assert.equal(record.models.orchestrator, 'claude-fable-5-2', 'the bench plans and judges with Fable 5.2');
+	assert.ok(record.parts[0].rounds.every((r) => r.judge.model === 'claude-fable-5-2'));
+	const table = render(load(results, { includeDry: true }));
+	assert.match(table, /^Planned and judged by `claude-fable-5-2`\./);
+	assert.match(table, /\| json-pointer \(dry run\) \| 0\/\d+ \| 0\/\d+ \|/);
 	assert.equal(render(load(results)), 'No bench results yet.\n', 'dry runs are left out by default');
 });
 

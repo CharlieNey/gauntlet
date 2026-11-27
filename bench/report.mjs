@@ -36,7 +36,7 @@ export function analyse(record, score) {
 		judged[kept > best ? 'right' : kept < best ? 'wrong' : 'tie'] += 1;
 	}
 	return {
-		task: score.task, runId: record.id, dryRun: record.dryRun, total: score.hiddenTotal, base, builders, single,
+		task: score.task, runId: record.id, dryRun: record.dryRun, judge: record.models.orchestrator ?? null, total: score.hiddenTotal, base, builders, single,
 		pickBuilder, pick, finalBuilder: part?.kept?.builder ?? null, final, status: part?.status ?? null,
 		rounds: part?.rounds.length ?? 0, judged, totals: record.totals,
 	};
@@ -56,7 +56,9 @@ export function render(rows) {
 	const builders = [...new Set(rows.flatMap((r) => r.builders))];
 	const frac = (n, total) => `${n}/${total}`;
 	const judgedText = (j) => [j.right && `${j.right} right`, j.wrong && `${j.wrong} wrong`, j.tie && `${j.tie} tied`, j.none && `${j.none} no winner`].filter(Boolean).join(', ') || '—';
+	const judges = [...new Set(rows.map((r) => r.judge).filter(Boolean))];
 	const lines = [
+		...(judges.length ? [`Planned and judged by ${judges.map((j) => `\`${j}\``).join(', ')}.`, ''] : []),
 		'Hidden tests passed (out of each task\'s total). "Alone" is that builder\'s round-1 attempt, made before any judging. "Judge\'s pick" is the round-1 attempt the blind judge kept. "Final" is the commit the run kept after up to its round cap.',
 		'',
 		`| Task | ${builders.map((b) => `${cap(b)} alone`).join(' | ')} | Judge's round-1 pick | Final | Rounds | Judge picked the better attempt | Calls | Claude $ (API-equiv.) | Run |`,
