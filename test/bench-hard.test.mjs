@@ -125,3 +125,28 @@ for (const [script, args] of [['bench/calibrate.mjs', ['all']], ['bench/rejudge.
 		assert.match(res.out, /would (make|run)/);
 	});
 }
+
+// The recorded calibration and second judge (2026-11-27): reproducible from what's committed.
+const CALIBRATION = path.join(root, 'examples', 'calibration', 'calibration-20261127-230558');
+const REJUDGE = path.join(root, 'examples', 'rejudge', 'rejudge-codex-20261127-230559');
+
+test('recorded calibration: re-scoring each committed attempt gives calibration.json', async () => {
+	const { scoreCommit } = await import('../bench/lib.mjs');
+	const record = JSON.parse(fs.readFileSync(path.join(CALIBRATION, 'calibration.json'), 'utf8'));
+	assert.equal(record.dryRun, false);
+	assert.equal(record.rows.length, 6);
+	for (const row of record.rows) {
+		const repo = path.join(tmp, `calibration-${row.task}`);
+		run('git', ['clone', '-q', path.join(CALIBRATION, `${row.task}.bundle`), repo]);
+		assert.equal(scoreCommit(row.task, repo, row.commit).passed, row.passed, row.task);
+		assert.equal(row.keep, row.passed < row.total);
+	}
+});
+
+test('recorded second judge: rejudge.md is rendered from rejudge.json', async () => {
+	const { render: renderRejudge } = await import('../bench/rejudge.mjs');
+	const record = JSON.parse(fs.readFileSync(path.join(REJUDGE, 'rejudge.json'), 'utf8'));
+	assert.equal(record.dryRun, false);
+	assert.equal(record.rows.length, 12);
+	assert.equal(fs.readFileSync(path.join(REJUDGE, 'rejudge.md'), 'utf8'), renderRejudge(record));
+});

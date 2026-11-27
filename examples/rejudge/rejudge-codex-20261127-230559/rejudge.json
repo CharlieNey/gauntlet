@@ -1,0 +1,345 @@
+{
+  "format": "gauntlet-rejudge/1",
+  "dryRun": false,
+  "judge": "gpt-6.1-sol",
+  "swap": true,
+  "swappedOnly": false,
+  "rows": [
+    {
+      "runId": "bench-csv-parse-20261127-212850",
+      "round": "parse-csv-r1",
+      "variant": "as recorded",
+      "judge": "gpt-6.1-sol",
+      "recorded": "opus",
+      "winnerLabel": "B",
+      "winner": "sol",
+      "beatsBar": true,
+      "scores": [
+        {
+          "builder": "opus",
+          "score": 8,
+          "reason": "Correct behavior and extensive passing tests, but lineAt rescans input on errors, violating the single-pass requirement."
+        },
+        {
+          "builder": "sol",
+          "score": 10,
+          "reason": "Single-pass state machine with correct LF tracking and passing, rule-numbered tests covering every required behavior and edge case."
+        }
+      ],
+      "costUsd": null,
+      "tokens": {
+        "input": 25887,
+        "output": 210
+      },
+      "error": null
+    },
+    {
+      "runId": "bench-csv-parse-20261127-212850",
+      "round": "parse-csv-r1",
+      "variant": "A and B swapped",
+      "judge": "gpt-6.1-sol",
+      "recorded": "opus",
+      "winnerLabel": "A",
+      "winner": "sol",
+      "beatsBar": true,
+      "scores": [
+        {
+          "builder": "sol",
+          "score": 10,
+          "reason": "Single-pass state machine implements every rule; exact-result and error tests cover all required cases, with all 11 tests passing."
+        },
+        {
+          "builder": "opus",
+          "score": 8,
+          "reason": "Behavior and passing tests are thorough, but lineAt rescans input on errors, violating the explicit single-pass requirement."
+        }
+      ],
+      "costUsd": null,
+      "tokens": {
+        "input": 25887,
+        "output": 203
+      },
+      "error": null
+    },
+    {
+      "runId": "bench-glob-match-20261127-213121",
+      "round": "glob-matches-r1",
+      "variant": "as recorded",
+      "judge": "gpt-6.1-sol",
+      "recorded": "opus",
+      "winnerLabel": "B",
+      "winner": "opus",
+      "beatsBar": true,
+      "scores": [
+        {
+          "builder": "sol",
+          "score": 7,
+          "reason": "Passes supplied tests, but parseClass consumes pattern separators: matches('[a/b]', 'a') incorrectly returns true, violating rule 1."
+        },
+        {
+          "builder": "opus",
+          "score": 9,
+          "reason": "Correctly preserves separators, implements all seven rules without catastrophic backtracking, and provides extensive passing tests."
+        }
+      ],
+      "costUsd": null,
+      "tokens": {
+        "input": 31448,
+        "output": 530
+      },
+      "error": null
+    },
+    {
+      "runId": "bench-glob-match-20261127-213121",
+      "round": "glob-matches-r1",
+      "variant": "A and B swapped",
+      "judge": "gpt-6.1-sol",
+      "recorded": "opus",
+      "winnerLabel": "B",
+      "winner": "sol",
+      "beatsBar": true,
+      "scores": [
+        {
+          "builder": "opus",
+          "score": 8,
+          "reason": "Comprehensive tests, but splitting patterns before parsing classes breaks valid slash-containing classes such as `[a/b]` matching `a`."
+        },
+        {
+          "builder": "sol",
+          "score": 10,
+          "reason": "Implements all seven rules with bounded dynamic programming, correct escape handling, and passing rule-by-rule tests."
+        }
+      ],
+      "costUsd": null,
+      "tokens": {
+        "input": 31452,
+        "output": 841
+      },
+      "error": null
+    },
+    {
+      "runId": "bench-json-pointer-20261127-212248",
+      "round": "json-pointer-get-r1",
+      "variant": "as recorded",
+      "judge": "gpt-6.1-sol",
+      "recorded": "opus",
+      "winnerLabel": "B",
+      "winner": "sol",
+      "beatsBar": true,
+      "scores": [
+        {
+          "builder": "opus",
+          "score": 8,
+          "reason": "Covers the numbered rules thoroughly, but bare array indexing can return inherited values for array holes."
+        },
+        {
+          "builder": "sol",
+          "score": 10,
+          "reason": "Meets all required behavior with comprehensive rule-grouped assertions, upfront validation, and own-property checks for both objects and arrays."
+        }
+      ],
+      "costUsd": null,
+      "tokens": {
+        "input": 28501,
+        "output": 331
+      },
+      "error": null
+    },
+    {
+      "runId": "bench-json-pointer-20261127-212248",
+      "round": "json-pointer-get-r1",
+      "variant": "A and B swapped",
+      "judge": "gpt-6.1-sol",
+      "recorded": "opus",
+      "winnerLabel": "A",
+      "winner": "sol",
+      "beatsBar": true,
+      "scores": [
+        {
+          "builder": "sol",
+          "score": 10,
+          "reason": "Meets all seven rules with thorough tests, including rejecting inherited array indexes and validating every token before traversal."
+        },
+        {
+          "builder": "opus",
+          "score": 8,
+          "reason": "Covers the required examples, but bare array indexing can return inherited values for holes; add an own-property guard and regression test."
+        }
+      ],
+      "costUsd": null,
+      "tokens": {
+        "input": 28501,
+        "output": 327
+      },
+      "error": null
+    },
+    {
+      "runId": "bench-semver-range-20261127-213637",
+      "round": "semver-satisfies-r1",
+      "variant": "as recorded",
+      "judge": "gpt-6.1-sol",
+      "recorded": "opus",
+      "winnerLabel": "A",
+      "winner": "sol",
+      "beatsBar": true,
+      "scores": [
+        {
+          "builder": "sol",
+          "score": 10,
+          "reason": "Implements all nine rules with comprehensive public-export tests, exact input validation, numeric precision, and per-set prerelease gating."
+        },
+        {
+          "builder": "opus",
+          "score": 7,
+          "reason": "Passing tests miss rule 1 violations: rejects permitted leading-zero integers and accepts versions ending in a newline because its regex uses $ without an exact-match guard."
+        }
+      ],
+      "costUsd": null,
+      "tokens": {
+        "input": 38304,
+        "output": 287
+      },
+      "error": null
+    },
+    {
+      "runId": "bench-semver-range-20261127-213637",
+      "round": "semver-satisfies-r1",
+      "variant": "A and B swapped",
+      "judge": "gpt-6.1-sol",
+      "recorded": "opus",
+      "winnerLabel": "B",
+      "winner": "sol",
+      "beatsBar": true,
+      "scores": [
+        {
+          "builder": "opus",
+          "score": 7,
+          "reason": "Rejects leading-zero core integers without authorization and accepts versions ending in a newline because its regex uses $ without checking the complete match."
+        },
+        {
+          "builder": "sol",
+          "score": 10,
+          "reason": "Implements all nine rules, validates complete version strings, preserves numeric precision, and supplies passing public-export tests covering every required example and boundary."
+        }
+      ],
+      "costUsd": null,
+      "tokens": {
+        "input": 38302,
+        "output": 215
+      },
+      "error": null
+    },
+    {
+      "runId": "bench-slugify-translit-20261127-214428",
+      "round": "slugify-translit-r1",
+      "variant": "as recorded",
+      "judge": "gpt-6.1-sol",
+      "recorded": "opus",
+      "winnerLabel": "B",
+      "winner": "opus",
+      "beatsBar": true,
+      "scores": [
+        {
+          "builder": "sol",
+          "score": 9,
+          "reason": "Passes the required concrete cases, but mapping before decomposition misses accented variants such as ǿ and ǽ."
+        },
+        {
+          "builder": "opus",
+          "score": 10,
+          "reason": "Meets the enumerated requirements, handles accented transliteration variants, and provides comprehensive passing tests with correct expectations."
+        }
+      ],
+      "costUsd": null,
+      "tokens": {
+        "input": 25217,
+        "output": 549
+      },
+      "error": null
+    },
+    {
+      "runId": "bench-slugify-translit-20261127-214428",
+      "round": "slugify-translit-r1",
+      "variant": "A and B swapped",
+      "judge": "gpt-6.1-sol",
+      "recorded": "opus",
+      "winnerLabel": "A",
+      "winner": "opus",
+      "beatsBar": true,
+      "scores": [
+        {
+          "builder": "opus",
+          "score": 10,
+          "reason": "Meets the explicitly enumerated requirements, with passing tests and correct handling of transliterable letters exposed by decomposition."
+        },
+        {
+          "builder": "sol",
+          "score": 8,
+          "reason": "Passes the listed examples, but transliteration before decomposition mishandles accented forms such as ǿ and ǽ."
+        }
+      ],
+      "costUsd": null,
+      "tokens": {
+        "input": 25217,
+        "output": 448
+      },
+      "error": null
+    },
+    {
+      "runId": "bench-token-bucket-20261127-214744",
+      "round": "token-bucket-limiter-r1",
+      "variant": "as recorded",
+      "judge": "gpt-6.1-sol",
+      "recorded": "opus",
+      "winnerLabel": "A",
+      "winner": "sol",
+      "beatsBar": true,
+      "scores": [
+        {
+          "builder": "sol",
+          "score": 10,
+          "reason": "Implements all eight rules and supplies passing, rule-specific tests while preserving the original tests."
+        },
+        {
+          "builder": "opus",
+          "score": 7,
+          "reason": "Violates rule 4 by accepting requests slightly above capacity; its final test explicitly asserts that incorrect behavior."
+        }
+      ],
+      "costUsd": null,
+      "tokens": {
+        "input": 27405,
+        "output": 191
+      },
+      "error": null
+    },
+    {
+      "runId": "bench-token-bucket-20261127-214744",
+      "round": "token-bucket-limiter-r1",
+      "variant": "A and B swapped",
+      "judge": "gpt-6.1-sol",
+      "recorded": "opus",
+      "winnerLabel": "B",
+      "winner": "sol",
+      "beatsBar": true,
+      "scores": [
+        {
+          "builder": "opus",
+          "score": 7,
+          "reason": "Violates rule 4 by accepting requests slightly above capacity; its final test explicitly enshrines this incorrect behavior."
+        },
+        {
+          "builder": "sol",
+          "score": 10,
+          "reason": "Implements all eight rules, including strict rejection above capacity, with passing rule-specific tests and both original tests preserved."
+        }
+      ],
+      "costUsd": null,
+      "tokens": {
+        "input": 27405,
+        "output": 168
+      },
+      "error": null
+    }
+  ]
+}

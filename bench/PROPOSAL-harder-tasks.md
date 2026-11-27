@@ -48,6 +48,61 @@ Each has a `--dry-run` that runs the same code with fake agents.
 
 **Approved 2026-11-27:** calibration, the Codex second judge (with the A/B swap), and a one-task pilot. The pilot task is chosen by a rule fixed here, before calibration runs: **the first task, in alphabetical order, that calibration keeps.** The other five tasks still wait for the pilot's result and cost to be reported.
 
+## Results (2026-11-27)
+
+### Calibration: Opus alone passed every hidden test on every task
+
+Opus (`claude-opus-5-5`) made one attempt per task, given only the goal (no planner, no judge), with the clean agent environment. The record is in [`examples/calibration/calibration-20261127-230558/`](../examples/calibration/calibration-20261127-230558/): `calibration.json` and a git bundle per task. `npm test` re-scores every attempt from its bundle.
+
+| Task | Hidden tests passed | Check | Time | Claude $ (API-equiv.) |
+|---|---|---|---|---|
+| `bugfix-scheduler` | 24/24 | passed | 99 s | $0.46 |
+| `cron-next` | 38/38 | passed | 192 s | $0.67 |
+| `http-router` | 29/29 | passed | 93 s | $0.41 |
+| `money-allocate` | 32/32 | passed | 59 s | $0.29 |
+| `toml-parse` | 89/89 | passed | 233 s | $0.89 |
+| `wrap-graphemes` | 32/32 | passed | 65 s | $0.31 |
+
+**Cost:** 6 calls, $3.02 API-equivalent (the estimate was $5–14).
+
+- **The keep rule kept no task, so the pilot was not run.** Under the rule fixed beforehand, the pilot task is the first task calibration keeps, and there is none. On these tasks a single attempt doesn't fall short, so the loop would have nothing to improve. The pilot was approved but not spent.
+- **Opus made none of the planted mistakes.** Given only the goal, it avoided every trap the free checks confirmed the hidden tests would catch: crontab's either-day rule, daylight-saving overlaps, floating-point ties, TOML's table rules, and the rare heap bug.
+  - In the bug-fix task it found both causes (the heap's removal and the skip chain) and added regression tests. Its own note says it didn't test cancelling from inside a running job.
+- **No sign of peeking.**
+  - A read of every diff and note found no reference to anything outside the task's repo.
+  - Three helper names match my reference solutions (`compareRank`, `arraysOfTables`, `clusterWidth`), but the code around them is shaped differently.
+  - One made-up time zone in Opus's tests, `Mars/Olympus_Mons`, is close to the one in my hidden tests, `Mars/Olympus`. I read that as coincidence, but without transcripts it can't be ruled out.
+
+### Second judge: Codex favoured Sol's attempts where Fable favoured Opus's
+
+Codex (`gpt-6.1-sol`, the same model as the Sol builder) re-judged the first bench's six pairs, using the exact prompts Fable 5.2 saw: once as recorded, and once with A and B swapped. The record is in [`examples/rejudge/rejudge-codex-20261127-230559/`](../examples/rejudge/rejudge-codex-20261127-230559/).
+
+| Run | Fable 5.2's pick (recorded) | Codex, as recorded | Codex, A and B swapped |
+|---|---|---|---|
+| `bench-csv-parse-20261127-212850` | opus | sol | sol |
+| `bench-glob-match-20261127-213121` | opus | opus | sol |
+| `bench-json-pointer-20261127-212248` | opus | sol | sol |
+| `bench-semver-range-20261127-213637` | opus | sol | sol |
+| `bench-slugify-translit-20261127-214428` | opus | opus | opus |
+| `bench-token-bucket-20261127-214744` | opus | sol | sol |
+
+- **The two judges mostly disagreed.** As recorded, Codex picked Sol's attempt in 4 of 6 pairs and Opus's in 2. With A and B swapped, it picked Sol's in 5 of 6. Fable had picked Opus's in all six. The hidden tests scored all six pairs as ties.
+- **Codex mostly followed the attempt, not the position.** Its pick stayed the same after the swap in 5 of 6 pairs. In glob-match it picked position B both times, so that one pick followed the position.
+- **The judges agreed only on `slugify-translit`.** That's the pair with a confirmed behaviour difference in Opus's favour (`bench/posthoc-probes.mjs`). On `token-bucket`, the confirmed difference is Sol's literal reading of a rule that conflicts with another; there Codex picked Sol, scoring the attempts 10 to 7.
+- **What it suggests:** each judge leaned towards the builder from its own vendor, and for Codex that was its own model. Six pairs is a pattern, not proof. But it's the clearest evidence here that the judge's identity matters, and that blind labels don't prevent it: a style is enough.
+- **Cost:** 12 Codex calls, 353,526 input and 4,300 output tokens (the estimate was 0.25–0.7M).
+
+### What this means for the plan
+
+- **Twelve tasks over two task sets, and single attempts reached the ceiling every time.** That includes the six "harder" ones, built to be less specified, larger, or trapped. These models solve small and medium tasks with a precise, testable spec on the first try. That's not where this loop can show anything.
+- **Where the loop might help is work hidden tests can't score:**
+  - visual design, the purpose gauntlet was built for;
+  - larger changes in a real codebase;
+  - tasks where quality is a matter of judgement.
+
+  Each of these needs a different oracle, such as a human rater. That proposal isn't written yet.
+- **Two judges should vote.** Given the second-judge result, run a judge from each vendor (`"secondCritic": "sol"` makes both have to agree), or use a third vendor's judge.
+
 ## Why
 
 The first bench ([README.md](README.md), results 2026-11-27) hit a ceiling. On all six tasks, both builders' first attempts passed every hidden test. So it couldn't tell whether the loop helps, and the loop's core (a second round driven by the judge's gap) has still never run with real agents. Two questions are open:

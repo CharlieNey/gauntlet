@@ -18,7 +18,7 @@ About 650 lines of Node, no dependencies. It drives the `claude` and `codex` CLI
 ## Why a blind critic and a reference
 
 - **Builders grade their own work generously.** In the first real run below, Sol finished with "Still missing: nothing." The judge then named letters that both attempts drop. The critic is a separate session that built nothing and sees results, not the builders' claims.
-- **Blind, because one builder and the judge are both Claude models.** Model judges can favour work that reads like their own. The judge sees letters, not names: the order is shuffled every round, worktree and screenshot folders get random names, local paths are removed from the check output, and the judge works in a scratch folder outside the run. That stops it from favouring a *name*. It can still recognise a *style*. For a second opinion from the other vendor, set `"secondCritic": "sol"`: Codex judges too, and a part passes only if both agree.
+- **Blind, because one builder and the judge are both Claude models.** Model judges can favour work that reads like their own. The judge sees letters, not names: the order is shuffled every round, worktree and screenshot folders get random names, local paths are removed from the check output, and the judge works in a scratch folder outside the run. That stops it from favouring a *name*. It can still recognise a *style*, and on the bench each judge leaned towards its own vendor's builder (see the second judge, below). For a second opinion from the other vendor, set `"secondCritic": "sol"`: Codex judges too, and a part passes only if both agree.
 - **A reference, because "is this good?" never stops.** "Would a demanding reviewer take this over the reference?" has an answer. The reference can be screenshots of the best thing in the category (for UI work) or a written bar. The `check` command is the hard floor under it.
 
 ## The first real run: `toy-slugify-20261008-151900`
@@ -65,9 +65,25 @@ To test whether the loop is worth it, [`bench/`](bench/) gives six small coding 
   - **slugify:** `"Ǿre ǽsir"` becomes `"ore-aesir"` with Opus's attempt and `"re-sir"` with Sol's. My own reference solution also gives `"re-sir"`, so the hidden tests share that blind spot.
 - **Whether the judge's preference is quality or self-preference, this data can't tell.** Its 6-of-6 preference for Opus may reflect real quality: in two cases there's a confirmed difference, and Opus generally wrote more thorough tests. It may also be a Claude judge favouring a Claude builder.
 
-**What it doesn't show:** whether the loop helps on harder, larger or less specified work, which is where it should; anything about visual tasks; or run-to-run variance (one run per task). [`bench/PROPOSAL-harder-tasks.md`](bench/PROPOSAL-harder-tasks.md) proposes the next experiment, and a cheap test of the self-preference question.
+**What it doesn't show:** whether the loop helps on harder, larger or less specified work, which is where it should; anything about visual tasks; or run-to-run variance (one run per task). The follow-ups below tried harder tasks and a second judge.
 
 The records are in `examples/runs/bench-*/`: each has `run.json`, `score.json`, the plan, exactly what the judge was shown and its verdict, and `attempts.bundle`, a git bundle of every attempt. `npm test` re-scores every attempt from those bundles and checks the results match `score.json`.
+
+### Harder tasks, and a second judge (2026-11-27)
+
+Two follow-ups, both written up in full in [`bench/PROPOSAL-harder-tasks.md`](bench/PROPOSAL-harder-tasks.md#results-2026-11-27).
+
+**Harder tasks: a single attempt still passed everything.** Six new tasks were built to defeat single attempts: TOML parsing including what it rejects, cron with daylight saving, an HTTP router, exact money splits, Unicode-aware wrapping, and a bug fix in a small library.
+- Before anything was spent, free checks confirmed the hidden tests catch typical mistakes on each task.
+- Then Opus, given only the goal (no planner, no judge), passed every hidden test on all six: 24/24, 38/38, 29/29, 32/32, 89/89 and 32/32. That took 6 calls and $3.02 API-equivalent.
+- The rule fixed beforehand keeps only tasks where that attempt falls short, so it kept none, and the approved pilot of the full loop was not run.
+
+**A second judge: Codex favoured Sol where Fable favoured Opus.** Codex (`gpt-6.1-sol`, the same model as the Sol builder) re-judged the first bench's six pairs, with the exact prompts Fable saw.
+- Codex picked Sol's attempt in 4 of 6 pairs, and in 5 of 6 with A and B swapped. Fable had picked Opus's in 6 of 6.
+- The hidden tests scored every pair as a tie.
+- The two judges agreed only on the one pair with a clear confirmed difference.
+- It took 12 Codex calls, 353,526 input tokens.
+- Each judge leaned towards its own vendor's builder. That's six pairs, so a pattern rather than proof.
 
 ## Run it
 
@@ -146,16 +162,16 @@ Every field:
 
 ## Limits, and what has gone wrong
 
-- **No evidence yet that the loop helps.** Seven real runs: the toy run and the six bench tasks. All seven passed in round 1, so **the core of the loop (a gap fed back into a second round) has never run with real agents.** On the bench, a single attempt already passed every hidden test. Harder tasks are the next step ([`bench/PROPOSAL-harder-tasks.md`](bench/PROPOSAL-harder-tasks.md)). Six of them are built, with hidden tests, a calibration harness and a second-judge script, all checked without model calls. None has been run yet.
+- **No evidence yet that the loop helps.** Seven real runs: the toy run and the six bench tasks. All seven passed in round 1, so **the core of the loop (a gap fed back into a second round) has never run with real agents.** On the bench, a single attempt already passed every hidden test, and so did a single goal-only Opus attempt on all six harder tasks. So the pilot of the full loop on those tasks was not run. Precisely specified coding tasks, even large or trapped ones, are at these models' ceiling. The loop's claim to add something has to be tested on work hidden tests can't score, like visual design, which needs a different oracle.
 - **The judge reads; it doesn't run.** In the toy run, the planner wrote a "done when" that told the judge to run the npm `slugify` package. The judge can't, and its reasons still say "verified on all required inputs": that verification was reading the code and the test output. The planner is now told the judge can't execute anything, and that executable checks belong in `check`. In the six bench runs since, a search of the plans found none that asked the judge to run anything.
 - **Screenshots haven't been judged for real.** No real run has had reference images or screenshots, so the visual path (the main reason the loop exists) has only run with fake agents.
 - **Blindness had leaks, now fixed.** Worktree, branch and screenshot folder names used to contain the builder's name, and check output reached the judge raw, so a stack trace could name the builder. The judge also ran inside the run folder, next to a log that maps labels to builders. `test/dry-run.test.mjs` checks that nothing the judge is shown names a builder or points at the run folder, and it fails if either leak comes back. None of the six bench runs' judge prompts names a builder. A builder can still give itself away by style, or by signing its code.
-- **A Claude judge preferred the Claude builder six times out of six on the bench.** Some of that is backed by confirmed differences; how much is self-preference is untested.
+- **Each judge leaned towards its own side.** On the first bench's six pairs, which the hidden tests score as ties, a Claude judge picked the Claude builder 6 times out of 6. A Codex judge, the same model as the other builder, picked that builder 4 times out of 6, and 5 out of 6 with the labels swapped. Blind labels don't stop a judge recognising a style. Use a judge from each vendor (`"secondCritic": "sol"`, so both must agree), or a third vendor's.
 - **Builders and the judge run with your own Claude Code setup, unless you set `cleanAgents`.** By default, `claude -p` loads the user's settings, so hooks and global instructions on the machine reach the builders and the judge. In one bench run, a local hook's instruction surfaced in Opus's closing note (redacted in the committed record).
   - With `"cleanAgents": true`, Claude Code runs with `--setting-sources project,local --strict-mcp-config`, which leaves out user settings, hooks, plugins and MCP servers. Codex runs with `--ignore-user-config`.
   - Codex may still read a global `AGENTS.md`. `--bare` would skip more, but it needs an API key instead of a plan.
   - The bench sets `cleanAgents` from now on; the six recorded bench runs didn't have it.
-  - It hasn't been through a real run yet.
+  - It has since been used in 18 real calls without errors: 6 Claude calls for calibration and 12 Codex calls for the second judge. The full loop hasn't run with it yet.
 - **Builders drift.** Both builders in the toy run edited `package.json` without being asked; the judge caught it.
 - **Old runs are partial.** Runs before `run.json` didn't save the spec, timings to the millisecond, or diffs; the converter leaves those fields null.
 - **Your code goes to two vendors.** Sol sends what it reads to OpenAI, Fable and Opus send it to Anthropic. Don't run this on client or confidential code.
