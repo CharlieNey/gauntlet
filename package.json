@@ -1,0 +1,13 @@
+{
+  "name": "gauntlet",
+  "version": "0.1.0",
+  "description": "A builder/critic loop for coding agents: two models build competing attempts, a third judges them blind against a reference.",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}
