@@ -66,6 +66,7 @@ Decided now, before any run:
 
 - **Small.** Six tasks, one run each: no measure of run-to-run variance. The table will show what happened, not a rate.
 - **Compute isn't matched.** "Alone" is one call; the loop gets up to ten. A fairer control is the same loop with Opus as its only builder (another ≤42 Claude calls), which separates the value of competition from the value of critique. That's an optional second phase.
+- **"Alone" includes the plan.** *(Seen in the json-pointer pilot and added afterwards; the design is unchanged.)* Builders start from the planner's description of the part, not only from the goal. In the pilot, Fable 5.2 turned the seven rules into a detailed checklist (validate every token first, decode ~1 before ~0, own properties only), and both builders worked from it. So "Opus alone" means one Opus attempt with Fable's plan, and the planner's share of the work isn't separated out. A cleaner baseline, a builder given only the goal, would cost one more call per builder per task.
 - **Rule-following, not design.** The rules are spelled out, so this measures careful work to a precise spec. It says nothing about the visual tasks gauntlet was built for.
 - **Familiar specs.** semver, glob and JSON Pointer are well known; models may recall them, and so may have an easier time than on novel work.
 - **Same author.** I wrote the tasks, tests and solutions, and the harness.
