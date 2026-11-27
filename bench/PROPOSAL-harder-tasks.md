@@ -46,6 +46,8 @@ node bench/report.mjs                                                   # the ta
 
 Each has a `--dry-run` that runs the same code with fake agents.
 
+**Approved 2026-11-27:** calibration, the Codex second judge (with the A/B swap), and a one-task pilot. The pilot task is chosen by a rule fixed here, before calibration runs: **the first task, in alphabetical order, that calibration keeps.** The other five tasks still wait for the pilot's result and cost to be reported.
+
 ## Why
 
 The first bench ([README.md](README.md), results 2026-11-27) hit a ceiling. On all six tasks, both builders' first attempts passed every hidden test. So it couldn't tell whether the loop helps, and the loop's core (a second round driven by the judge's gap) has still never run with real agents. Two questions are open:
