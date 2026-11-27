@@ -22,6 +22,7 @@ const DEFAULTS = {
 	builders: ['opus', 'sol'],
 	models: { orchestrator: 'claude-fable-5-1', opus: 'claude-opus-5-5', sol: 'gpt-6.1-sol' },
 	secondCritic: null, // 'sol' adds Codex as a second blind judge; both must agree to pass
+	cleanAgents: false, // true: agents run without this machine's user settings, hooks, plugins and MCP servers
 	builderTools: ['Read', 'Edit', 'Write', 'Glob', 'Grep', 'Bash(pnpm:*)', 'Bash(npm:*)', 'Bash(npx:*)', 'Bash(node:*)', 'Bash(git status:*)', 'Bash(git diff:*)'],
 	setup: null, // run once in each fresh worktree (e.g. "pnpm install --frozen-lockfile --offline")
 	check: null, // run after each build; exit 0 = pass; screenshots go to $GAUNTLET_OUT
@@ -140,6 +141,7 @@ async function main() {
 		goal: spec.goal,
 		bar: { notes: spec.barNotes || null, images: barImages.map((p) => path.basename(p)) },
 		check: spec.check,
+		cleanAgents: Boolean(spec.cleanAgents),
 		caps: { maxParts: spec.maxParts, maxRounds: spec.maxRounds, agentTimeoutMin: spec.agentTimeoutMin, wallClockMin: spec.wallClockMin },
 		models: {
 			orchestrator: spec.models.orchestrator,
@@ -157,7 +159,7 @@ async function main() {
 	// 1. Fable plans the parts.
 	const planned = await runClaude({
 		kind: 'plan', model: spec.models.orchestrator, cwd: spec.repo, prompt: planPrompt(spec, barImages),
-		tools: ['Read', 'Glob', 'Grep'], schema: PLAN_SCHEMA, addDirs: [barDir], timeoutMs,
+		tools: ['Read', 'Glob', 'Grep'], schema: PLAN_SCHEMA, addDirs: [barDir], timeoutMs, isolate: spec.cleanAgents,
 	});
 	tally(planned);
 	if (!planned.ok || !planned.data?.parts?.length) throw new Error(`planning failed: ${planned.error ?? planned.text?.slice(0, 400)}`);
@@ -185,8 +187,8 @@ async function main() {
 		const startMs = Date.now() - t0;
 		const codex = usesCodex(spec, builder);
 		const res = codex
-			? await runCodex({ kind: 'build', model: spec.models[builder], cwd: wt, prompt, images: barImages.slice(0, 4), scratchDir: path.join(runDir, 'codex'), timeoutMs, fake })
-			: await runClaude({ kind: 'build', model: spec.models[builder], cwd: wt, prompt, tools: spec.builderTools, permissionMode: 'acceptEdits', addDirs: [barDir], timeoutMs, fake });
+			? await runCodex({ kind: 'build', model: spec.models[builder], cwd: wt, prompt, images: barImages.slice(0, 4), scratchDir: path.join(runDir, 'codex'), timeoutMs, fake, isolate: spec.cleanAgents })
+			: await runClaude({ kind: 'build', model: spec.models[builder], cwd: wt, prompt, tools: spec.builderTools, permissionMode: 'acceptEdits', addDirs: [barDir], timeoutMs, fake, isolate: spec.cleanAgents });
 		tally({ ...res, codex });
 		const commit = git.commitAll(wt, `gauntlet ${part.id} round ${round} (${builder})`);
 		let check = { ok: true, skipped: true, tail: '(no check command)' };
@@ -232,11 +234,11 @@ async function main() {
 		const prompt = judgePrompt({ spec, part, round, barImages: bar, candidates: labelled });
 		const fake = { labels: labelled.map((c) => c.label), round };
 		const startMs = Date.now() - t0;
-		const verdict = await runClaude({ kind: 'judge', model: spec.models.orchestrator, cwd: dir, prompt, tools: ['Read', 'Glob'], schema: JUDGE_SCHEMA, timeoutMs, fake });
+		const verdict = await runClaude({ kind: 'judge', model: spec.models.orchestrator, cwd: dir, prompt, tools: ['Read', 'Glob'], schema: JUDGE_SCHEMA, timeoutMs, fake, isolate: spec.cleanAgents });
 		tally(verdict);
 		let second = null;
 		if (spec.secondCritic) {
-			second = await runCodex({ kind: 'judge', model: spec.models[spec.secondCritic], cwd: dir, prompt, sandbox: 'read-only', images: [...bar, ...labelled.flatMap((c) => c.shots)], schema: JUDGE_SCHEMA, scratchDir: path.join(runDir, 'codex'), timeoutMs, fake });
+			second = await runCodex({ kind: 'judge', model: spec.models[spec.secondCritic], cwd: dir, prompt, sandbox: 'read-only', images: [...bar, ...labelled.flatMap((c) => c.shots)], schema: JUDGE_SCHEMA, scratchDir: path.join(runDir, 'codex'), timeoutMs, fake, isolate: spec.cleanAgents });
 			tally({ ...second, codex: true });
 		}
 		const ms = Date.now() - t0 - startMs;
