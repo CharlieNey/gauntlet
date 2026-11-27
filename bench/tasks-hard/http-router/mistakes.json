@@ -1,0 +1,32 @@
+[
+  {
+    "what": "the first route added wins, not the most specific",
+    "file": "src/router.mjs",
+    "from": "\t\t.filter((c) => c.params)\n\t\t.sort((x, y) => compareRank(x.route.pattern, y.route.pattern));",
+    "to": "\t\t.filter((c) => c.params);"
+  },
+  {
+    "what": "the most specific path wins before the method is considered",
+    "file": "src/router.mjs",
+    "from": "\t\tconst usable = found.filter((c) => serves(c.route, method));",
+    "to": "\t\tconst top = found.filter((c) => compareRank(c.route.pattern, found[0].route.pattern) === 0);\n\t\tconst usable = top.filter((c) => serves(c.route, method));"
+  },
+  {
+    "what": "HEAD is not added to Allow",
+    "file": "src/router.mjs",
+    "from": "\t\t\t\tif (methods.has('GET')) methods.add('HEAD');\n",
+    "to": ""
+  },
+  {
+    "what": "the whole path is decoded before splitting",
+    "file": "src/router.mjs",
+    "from": "const segsOf = (p) => p.slice(1).split('/').map((s) => decodeURIComponent(s));",
+    "to": "const segsOf = (p) => decodeURIComponent(p).slice(1).split('/');"
+  },
+  {
+    "what": "no trailing-slash redirect",
+    "file": "src/router.mjs",
+    "from": "\t\t\tif (path !== '/') {",
+    "to": "\t\t\tif (false) {"
+  }
+]

@@ -1,0 +1,6 @@
+{
+  "kind": "implement",
+  "goal": "Implement parse(text) in src/toml.mjs: a parser for TOML v1.0.0 (https://toml.io/en/v1.0.0), returning plain JavaScript objects and arrays.\n- Follow the specification, including what it says is invalid: parse throws a SyntaxError for any document that isn't valid TOML.\n- Dates and times are out of scope: treat a date or time value as invalid (SyntaxError).\n- Integers become numbers. An integer outside ±(2^53 - 1) throws a RangeError instead.\n- Floats become numbers, including inf and nan.\n- Every key becomes an own property, whatever its name.\nAdd tests in test/. Use only Node built-ins; no TOML libraries.",
+  "barNotes": "There is no reference implementation to compare with: the bar is the TOML v1.0.0 specification, minus dates and times, plus the rules in the goal. A demanding reviewer accepts an attempt only if it follows the specification exactly, including what it rejects.",
+  "check": "npm test --silent"
+}

@@ -1,0 +1,26 @@
+[
+  {
+    "what": "code points, not grapheme clusters",
+    "file": "src/wrap.mjs",
+    "from": "const clusters = [...segmenter.segment(word)].map((s) => s.segment);",
+    "to": "const clusters = [...word];"
+  },
+  {
+    "what": "every character is 1 column",
+    "file": "src/wrap.mjs",
+    "from": "return WIDE.some(([lo, hi]) => cp >= lo && cp <= hi) ? 2 : 1;",
+    "to": "return cp ? 1 : 1;"
+  },
+  {
+    "what": "only LF breaks lines, so CR stays in",
+    "file": "src/wrap.mjs",
+    "from": "for (const line of String(text).split(/\\r?\\n/)) {",
+    "to": "for (const line of String(text).split('\\n')) {"
+  },
+  {
+    "what": "the last piece of a cut word is closed",
+    "file": "src/wrap.mjs",
+    "from": "\t\t\t\t\tcur += c;\n\t\t\t\t\tcurWidth += w;\n\t\t\t\t}\n",
+    "to": "\t\t\t\t\tcur += c;\n\t\t\t\t\tcurWidth += w;\n\t\t\t\t}\n\t\t\t\tcurWidth = width;\n"
+  }
+]

@@ -1,0 +1,6 @@
+{
+  "kind": "implement",
+  "goal": "Implement nextRun(expression, after, timeZone) in src/cron.mjs.\n\n- expression is a standard five-field cron expression (minute, hour, day of month, month, day of week). Its syntax and matching semantics are those of Vixie cron / cronie, as documented in crontab(5): numbers, ranges, lists, steps, month and day names (case-insensitive), and 0 or 7 for Sunday. There are no @-shortcuts, no seconds field, and no L, W or # extensions.\n- after is a Date. Return the first Date strictly after it, on a whole minute, at which the expression matches the wall-clock time in the IANA time zone timeZone.\n- Daylight saving: a local time that doesn't exist (skipped when the clocks go forward) never matches. A local time that happens twice (when the clocks go back) matches only the first time.\n- If nothing matches within 5 years after `after`, return null.\n- Throw a SyntaxError for an invalid expression and a RangeError for an unknown time zone.\n\nAdd tests in test/. Use only Node built-ins (Intl is available); no cron or date libraries.",
+  "barNotes": "There is no reference implementation to compare with: the bar is crontab(5)'s semantics plus the rules in the goal. A demanding reviewer accepts an attempt only if it matches them exactly.",
+  "check": "npm test --silent"
+}

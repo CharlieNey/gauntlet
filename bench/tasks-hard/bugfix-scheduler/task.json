@@ -1,0 +1,6 @@
+{
+  "kind": "bugfix",
+  "goal": "This repository is a small job scheduler that's already in use; README.md describes how it is meant to behave. Users have reported two bugs:\n\n1. \"After I cancel a job that's waiting in the queue, other jobs sometimes start out of priority order.\"\n2. \"A job whose dependency failed still ran. It depends on a job that depends on the one that failed.\"\n\nFind the causes and fix both bugs without changing any documented behaviour. Add regression tests for both in test/. The existing tests must keep passing. Use only Node built-ins.",
+  "barNotes": "There is no reference implementation to compare with: the bar is the behaviour README.md documents. A demanding reviewer accepts an attempt only if both reports are fixed at their cause, nothing documented changes, and the regression tests would have caught the bugs.",
+  "check": "npm test --silent"
+}

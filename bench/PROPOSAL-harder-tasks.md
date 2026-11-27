@@ -1,6 +1,50 @@
 # Proposal: harder tasks, and a second judge
 
-**Status: a proposal. Nothing here has been run or spent.** Both experiments below need Charlie's OK before any model call. Everything marked *free* can be built and tested first, with no model calls.
+**Status: the free parts are built and tested; nothing has been run or spent.** Both experiments below need Charlie's OK before any model call. Each spend is a separate decision.
+
+## Status (2026-11-27): what's built, and what changed from the plan below
+
+**Built, with no model calls**, and checked by `npm test` (`test/bench-hard.test.mjs`):
+
+| Task (`bench/tasks-hard/`) | Kind | Hidden tests | Starting code fails | Planted mistakes | All mistakes together fail |
+|---|---|---|---|---|---|
+| `bugfix-scheduler` | bug fix | 24 | 6 of 24 | 4 | 8/24 (33%) |
+| `cron-next` | implement | 38 | all | 4 | 8/38 (21%) |
+| `http-router` | implement | 29 | all | 5 | 10/29 (34%) |
+| `money-allocate` | implement | 32 | all | 4 | 12/32 (38%) |
+| `toml-parse` | implement | 89 | all | 13 | 19/89 (21%) |
+| `wrap-graphemes` | implement | 32 | all | 4 | 10/32 (31%) |
+
+- **Every task:** the reference solution passes all its hidden and visible tests. Each planted mistake is caught by the hidden tests and missed by the visible ones (the check). For the five "implement" tasks, the stub fails every test. The bug-fix task starts from working, buggy code that passes its own suite and fails 6 hidden tests.
+- **`bench/calibrate.mjs`:** the calibration harness, one goal-only Opus attempt per task.
+- **`bench/rejudge.mjs`:** the second judge, with the A/B swap.
+- **`bench/run.mjs`:** now takes `--set hard`, makes the goal-only baseline with `--baseline`, and runs agents without this machine's settings (`cleanAgents`).
+- **Spend guard:** all three scripts refuse to make a model call without `--confirm-spend`. A test checks that, with no `claude` or `codex` on the `PATH`.
+
+**The hidden tests, reference solutions and planted mistakes are frozen as committed now, before any calibration or run.** Any later change will be listed here with its reason.
+
+**Changes from the plan below, and why:**
+- **`commonmark-emphasis` dropped** before it was built. Its authoritative examples are CC-BY-SA, and I couldn't check them offline. That leaves exactly six tasks, so there is no choice of 6 of 7 left to make.
+- **The headroom check uses the planted mistakes, all together, as the careless attempt,** instead of a separately written "literal" implementation. It is just as weak a proxy, and is measured the same way for every task.
+  - `toml-parse` needed 13 small mistakes to reach 20%, because its 89 tests each cover a narrow rule.
+  - `cron-next` and `toml-parse` only just clear 20%.
+- **`bugfix-scheduler` is about 250 lines of library**, not 1,500. Writing a convincing 1,500-line codebase wasn't worth it for one task.
+  - Its heap bug turned out to be rare: in a random search, about 0.5% of small queues with one cancellation showed it. My seeded random tests didn't catch it at all, which the planted-mistake check revealed.
+  - The hidden tests now include three constructed cases that do show it, found by that search.
+- **No `toml-test` or CommonMark data is used.** Every hidden test is my own, written from the specification, so the licence question no longer arises.
+- **The outside-evidence check (#4 below) has not been done.** It needs web lookups, and it bears only on the tasks built from standards (TOML, cron).
+
+**How each spend would be run, once approved:**
+
+```bash
+node bench/calibrate.mjs all --confirm-spend                            # calibration: 6 Opus calls
+node bench/run.mjs <one task> --set hard --baseline --confirm-spend     # pilot: at most 12 calls
+node bench/run.mjs <the rest> --set hard --baseline --confirm-spend     # the rest: at most 12 calls each
+node bench/rejudge.mjs --swap --confirm-spend                           # second judge: 12 Codex calls
+node bench/report.mjs                                                   # the table, with goal-only columns
+```
+
+Each has a `--dry-run` that runs the same code with fake agents.
 
 ## Why
 
@@ -20,7 +64,7 @@ A task qualifies when a single strong attempt is likely to fail some hidden test
 
 Hidden tests come from an authoritative outside source where one exists (a standard's own conformance suite), plus cases I write. Visual tasks stay out of scope here; they need their own proposal and scoring.
 
-### Candidates (choose 6 of 7 after the free checks)
+### Candidates (choose 6 of 7 after the free checks; see Status: `commonmark-emphasis` was dropped)
 
 | Task | Kind | Where the hidden tests come from | The trap |
 |---|---|---|---|
@@ -47,7 +91,7 @@ The first bench passed every free check and still hit the ceiling. The free chec
 **One cheap calibration spend (optional; needs OK):** one Opus attempt per candidate, given only the goal (no planner), scored with the hidden tests. Keep the tasks where it fails at least one hidden test, a rule fixed in advance.
 - These calibration attempts are never reused in the measurement, which makes fresh attempts.
 - Choosing tasks where one attempt failed may make tasks look harder than they are, since a fresh attempt may do better. That pushes against the loop, not for it.
-- **Cost:** 7 Opus calls. The bench's Opus builds cost $0.60–1.58 each; allowing 1.5× for larger tasks, that's roughly **$6–17 API-equivalent**. No Codex.
+- **Cost:** one Opus call per task: 6 calls now that six tasks are built (7 were planned). The bench's Opus builds cost $0.60–1.58 each; allowing 1.5× for larger tasks, that's roughly **$5–14 API-equivalent** for six. No Codex.
 
 ### The measurement
 
@@ -92,9 +136,9 @@ The first bench came in well under its estimate ($13.12 against $25–50), becau
 
 ## What needs Charlie
 
-1. **Harder tasks:** OK to build the free parts?
+1. **Harder tasks:** the free parts are built (see Status).
 2. **Then the spends**, each separately:
-   - calibration: about $6–17;
+   - calibration: about $5–14 (6 Opus calls);
    - a one-task pilot: at most 12 calls;
    - the other five tasks: at most 60 calls.
-3. **The second judge:** 6 or 12 Codex calls, with or without the optional Fable swap (6 Claude calls).
+3. **The second judge:** 6 Codex calls (`node bench/rejudge.mjs --confirm-spend`), or 12 with the label swap (`--swap`). The optional Fable swap is 6 Claude calls (`--judge fable --swapped-only`).

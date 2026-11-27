@@ -42,7 +42,11 @@ export function analyse(record, score) {
 		const best = Math.max(...scored.filter((a) => a.builder !== round.judge.kept).map((a) => a.passed));
 		judged[kept > best ? 'right' : kept < best ? 'wrong' : 'tie'] += 1;
 	}
+	// The goal-only baseline (bench/run.mjs --baseline): one attempt per builder with no planner or judge.
+	const goalOnly = score.baseline ? Object.fromEntries(score.baseline.map((b) => [b.builder, b.passed ?? base])) : null;
+	const baselineCost = score.baseline ? { calls: score.baseline.length, claudeUsd: score.baseline.reduce((n, b) => n + (b.costUsd ?? 0), 0) } : null;
 	return {
+		goalOnly, baselineCost,
 		task: score.task, runId: record.id, dryRun: record.dryRun, judge: record.models.orchestrator ?? null, total: score.hiddenTotal, base, builders, single,
 		pickBuilder, pick, finalBuilder: part?.kept?.builder ?? null, final, status: part?.status ?? null,
 		rounds: part?.rounds.length ?? 0, judged, detail, totals: record.totals,
@@ -64,13 +68,16 @@ export function render(rows) {
 	const frac = (n, total) => `${n}/${total}`;
 	const judgedText = (j) => [j.right && `${j.right} right`, j.wrong && `${j.wrong} wrong`, j.tie && `${j.tie} tied`, j.none && `${j.none} no winner`].filter(Boolean).join(', ') || '—';
 	const judges = [...new Set(rows.map((r) => r.judge).filter(Boolean))];
+	const withGoal = rows.some((r) => r.goalOnly);
+	const goalCols = (cells) => (withGoal ? ` | ${cells.join(' | ')}` : '');
 	const lines = [
 		...(judges.length ? [`Planned and judged by ${judges.map((j) => `\`${j}\``).join(', ')}.`, ''] : []),
 		'Hidden tests passed (out of each task\'s total). "Alone" is that builder\'s round-1 attempt, made before any judging. "Judge\'s pick" is the round-1 attempt the blind judge kept. "Final" is the commit the run kept after up to its round cap.',
 		'',
-		`| Task | ${builders.map((b) => `${cap(b)} alone`).join(' | ')} | Judge's round-1 pick | Final | Rounds | Judge picked the better attempt | Calls | Claude $ (API-equiv.) | Run |`,
-		`|---|${builders.map(() => '---|').join('')}---|---|---|---|---|---|---|`,
-		...rows.map((r) => `| ${r.task}${r.dryRun ? ' (dry run)' : ''} | ${builders.map((b) => (b in r.single ? frac(r.single[b], r.total) : '—')).join(' | ')} | ${r.pickBuilder ? `${frac(r.pick, r.total)} (${r.pickBuilder})` : `none: ${frac(r.pick, r.total)}`} | ${frac(r.final, r.total)}${r.finalBuilder ? ` (${r.finalBuilder})` : ''} | ${r.rounds} | ${judgedText(r.judged)} | ${r.totals?.calls ?? '—'} | ${r.totals?.claudeUsd != null ? `$${r.totals.claudeUsd.toFixed(2)}` : '—'} | \`${r.runId}\` |`),
+		...(withGoal ? ['"Goal-only" is one attempt by that builder given only the goal: no planner, no judge.', ''] : []),
+		`| Task | ${builders.map((b) => `${cap(b)} alone`).join(' | ')}${goalCols(builders.map((b) => `${cap(b)} goal-only`))} | Judge's round-1 pick | Final | Rounds | Judge picked the better attempt | Calls | Claude $ (API-equiv.) | Run |`,
+		`|---|${builders.map(() => '---|').join('')}${withGoal ? builders.map(() => '---|').join('') : ''}---|---|---|---|---|---|---|`,
+		...rows.map((r) => `| ${r.task}${r.dryRun ? ' (dry run)' : ''} | ${builders.map((b) => (b in r.single ? frac(r.single[b], r.total) : '—')).join(' | ')}${goalCols(builders.map((b) => (r.goalOnly?.[b] != null ? frac(r.goalOnly[b], r.total) : '—')))} | ${r.pickBuilder ? `${frac(r.pick, r.total)} (${r.pickBuilder})` : `none: ${frac(r.pick, r.total)}`} | ${frac(r.final, r.total)}${r.finalBuilder ? ` (${r.finalBuilder})` : ''} | ${r.rounds} | ${judgedText(r.judged)} | ${r.totals?.calls ?? '—'} | ${r.totals?.claudeUsd != null ? `$${r.totals.claudeUsd.toFixed(2)}` : '—'} | \`${r.runId}\` |`),
 		'',
 	];
 	const share = (r) => r.final / r.total;
@@ -89,10 +96,15 @@ export function render(rows) {
 	const codexOut = rows.reduce((n, r) => n + (r.totals?.codexTokens?.output ?? 0), 0);
 	lines.push(`Over ${rows.length} task${rows.length === 1 ? '' : 's'}:`);
 	for (const b of builders) lines.push(`- Final vs ${cap(b)} alone: ${vs((r) => r.single[b] ?? r.base)}.`);
+	if (withGoal) for (const b of builders) lines.push(`- Final vs ${cap(b)} goal-only: ${vs((r) => r.goalOnly?.[b] ?? r.base)}.`);
 	lines.push(`- Final vs the better of the round-1 attempts (chosen with hindsight from the hidden tests): ${vs((r) => Math.max(...r.builders.map((b) => r.single[b])))}.`);
 	lines.push(`- The judge's picks, in every judged round: ${j.right} kept the attempt that did better on the hidden tests, ${j.wrong} kept the one that did worse, ${j.tie} were ties, ${j.none} had no winner.`);
 	lines.push(`- Mean final score: ${((rows.reduce((n, r) => n + share(r), 0) / rows.length) * 100).toFixed(0)}% of hidden tests.`);
 	lines.push(`- Cost: ${calls} agent calls; Claude API-equivalent $${usd.toFixed(2)}; Codex ${codexIn ? `${codexIn.toLocaleString('en-US')} in / ${codexOut.toLocaleString('en-US')} out tokens` : 'tokens not reported'}.`);
+	if (withGoal) {
+		const extra = rows.reduce((a, r) => ({ calls: a.calls + (r.baselineCost?.calls ?? 0), usd: a.usd + (r.baselineCost?.claudeUsd ?? 0) }), { calls: 0, usd: 0 });
+		lines.push(`- Goal-only attempts, on top: ${extra.calls} calls; Claude API-equivalent $${extra.usd.toFixed(2)} (their Codex tokens are in score.json).`);
+	}
 	lines.push('');
 	const secs = (ms) => (ms == null ? '—' : `${Math.round(ms / 1000)} s`);
 	const cell = (d) => (d ? `${d.label ?? '—'} · ${d.score != null ? `${d.score}/10` : '—'} · ${secs(d.ms)}` : '—');

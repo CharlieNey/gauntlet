@@ -124,6 +124,7 @@ Every field:
   "maxParts": 3, "maxRounds": 4, "agentTimeoutMin": 25, "wallClockMin": 180,
   "builders": ["opus", "sol"],
   "secondCritic": null,                 // "sol" adds Codex as a second blind judge
+  "cleanAgents": false,                 // true: agents run without this machine's user settings (see below)
   "models": { "orchestrator": "claude-fable-5-1", "opus": "claude-opus-5-5", "sol": "gpt-6.1-sol" },
   "builderTools": ["Read", "Edit", "Write", "Glob", "Grep", "Bash(pnpm:*)", "Bash(node:*)"]
 }
@@ -145,12 +146,16 @@ Every field:
 
 ## Limits, and what has gone wrong
 
-- **No evidence yet that the loop helps.** Seven real runs: the toy run and the six bench tasks. All seven passed in round 1, so **the core of the loop (a gap fed back into a second round) has never run with real agents.** On the bench, a single attempt already passed every hidden test. Harder tasks are the next step ([`bench/PROPOSAL-harder-tasks.md`](bench/PROPOSAL-harder-tasks.md)).
+- **No evidence yet that the loop helps.** Seven real runs: the toy run and the six bench tasks. All seven passed in round 1, so **the core of the loop (a gap fed back into a second round) has never run with real agents.** On the bench, a single attempt already passed every hidden test. Harder tasks are the next step ([`bench/PROPOSAL-harder-tasks.md`](bench/PROPOSAL-harder-tasks.md)). Six of them are built, with hidden tests, a calibration harness and a second-judge script, all checked without model calls. None has been run yet.
 - **The judge reads; it doesn't run.** In the toy run, the planner wrote a "done when" that told the judge to run the npm `slugify` package. The judge can't, and its reasons still say "verified on all required inputs": that verification was reading the code and the test output. The planner is now told the judge can't execute anything, and that executable checks belong in `check`. In the six bench runs since, a search of the plans found none that asked the judge to run anything.
 - **Screenshots haven't been judged for real.** No real run has had reference images or screenshots, so the visual path (the main reason the loop exists) has only run with fake agents.
 - **Blindness had leaks, now fixed.** Worktree, branch and screenshot folder names used to contain the builder's name, and check output reached the judge raw, so a stack trace could name the builder. The judge also ran inside the run folder, next to a log that maps labels to builders. `test/dry-run.test.mjs` checks that nothing the judge is shown names a builder or points at the run folder, and it fails if either leak comes back. None of the six bench runs' judge prompts names a builder. A builder can still give itself away by style, or by signing its code.
 - **A Claude judge preferred the Claude builder six times out of six on the bench.** Some of that is backed by confirmed differences; how much is self-preference is untested.
-- **Builders and the judge run with your own Claude Code setup.** `claude -p` loads the user's settings, so hooks and global instructions on the machine reach the builders and the judge. In one bench run, a local hook's instruction surfaced in Opus's closing note (redacted in the committed record). For comparable runs, use a clean Claude Code configuration.
+- **Builders and the judge run with your own Claude Code setup, unless you set `cleanAgents`.** By default, `claude -p` loads the user's settings, so hooks and global instructions on the machine reach the builders and the judge. In one bench run, a local hook's instruction surfaced in Opus's closing note (redacted in the committed record).
+  - With `"cleanAgents": true`, Claude Code runs with `--setting-sources project,local --strict-mcp-config`, which leaves out user settings, hooks, plugins and MCP servers. Codex runs with `--ignore-user-config`.
+  - Codex may still read a global `AGENTS.md`. `--bare` would skip more, but it needs an API key instead of a plan.
+  - The bench sets `cleanAgents` from now on; the six recorded bench runs didn't have it.
+  - It hasn't been through a real run yet.
 - **Builders drift.** Both builders in the toy run edited `package.json` without being asked; the judge caught it.
 - **Old runs are partial.** Runs before `run.json` didn't save the spec, timings to the millisecond, or diffs; the converter leaves those fields null.
 - **Your code goes to two vendors.** Sol sends what it reads to OpenAI, Fable and Opus send it to Anthropic. Don't run this on client or confidential code.

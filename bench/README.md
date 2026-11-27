@@ -144,6 +144,7 @@ So in two of six tasks, the judge's preference rests on a real difference that t
 - `bench/report.mjs` gained the "Round 1 in detail" table. It describes; it doesn't change any pre-registered measure.
 - `bench/posthoc-probes.mjs` was added, for the checks above.
 - Three additions to the limits, each marked: "alone" includes the plan (after the pilot), the result of the read for signs of builders looking outside their repo, and the machine's Claude Code setup reaching the agents.
+- For future runs, `bench/run.mjs` now refuses to call a model without `--confirm-spend`, and runs the agents with `cleanAgents`. The six recorded runs had neither.
 
 Next: [`PROPOSAL-harder-tasks.md`](PROPOSAL-harder-tasks.md).
 
@@ -153,8 +154,8 @@ Next: [`PROPOSAL-harder-tasks.md`](PROPOSAL-harder-tasks.md).
 npm test                                   # free: tasks are sound, planted mistakes are caught, a dry run works,
                                            # and the recorded runs re-score from their bundles
 node bench/run.mjs json-pointer --dry-run  # free: one task with fake agents
-node bench/run.mjs json-pointer            # real: calls Claude and Codex (the pilot)
-node bench/run.mjs all                     # real: every task, one after another
+node bench/run.mjs json-pointer --confirm-spend   # real: calls Claude and Codex (the pilot)
+node bench/run.mjs all --confirm-spend            # real: every task, one after another
 node bench/report.mjs                      # the table, from runs/bench/
 node bench/report.mjs examples/runs        # the table, from the committed runs
 node bench/posthoc-probes.mjs              # the after-the-fact checks, from the committed bundles

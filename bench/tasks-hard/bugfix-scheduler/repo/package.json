@@ -1,0 +1,8 @@
+{
+  "name": "scheduler",
+  "version": "1.4.2",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

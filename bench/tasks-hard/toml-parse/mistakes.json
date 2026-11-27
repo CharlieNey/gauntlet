@@ -1,0 +1,80 @@
+[
+  {
+    "what": "a table can be defined twice",
+    "file": "src/toml.mjs",
+    "from": "if (isTable(existing) && kinds.get(existing) === 'implicit') {",
+    "to": "if (isTable(existing)) {"
+  },
+  {
+    "what": "leading zeros in integers",
+    "file": "src/toml.mjs",
+    "from": "if (/^[+-]?(0|[1-9](_?\\d)*)$/.test(token)) return this.integer(BigInt(digits));",
+    "to": "if (/^[+-]?\\d(_?\\d)*$/.test(token)) return this.integer(BigInt(digits));"
+  },
+  {
+    "what": "surrogate escapes accepted",
+    "file": "src/toml.mjs",
+    "from": "if (cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) this.fail('not a Unicode scalar value');",
+    "to": "if (cp > 0x10ffff) this.fail('not a Unicode scalar value');"
+  },
+  {
+    "what": "keys set by assignment (so __proto__ is lost)",
+    "file": "src/toml.mjs",
+    "from": "const setKey = (t, k, v) => Object.defineProperty(t, k, { value: v, writable: true, enumerable: true, configurable: true });",
+    "to": "const setKey = (t, k, v) => { t[k] = v; };"
+  },
+  {
+    "what": "a multi-line string keeps its first newline",
+    "file": "src/toml.mjs",
+    "from": "multilineBasic() {\n\t\tthis.i += 3;\n\t\tthis.newline();",
+    "to": "multilineBasic() {\n\t\tthis.i += 3;"
+  },
+  {
+    "what": "no line-ending backslash",
+    "file": "src/toml.mjs",
+    "from": "if (multiline) {",
+    "to": "if (false) {"
+  },
+  {
+    "what": "underscores anywhere in floats",
+    "file": "src/toml.mjs",
+    "from": "/^[+-]?(0|[1-9](_?\\d)*)(\\.\\d(_?\\d)*)?([eE][+-]?\\d(_?\\d)*)?$/",
+    "to": "/^[+-]?(0|[1-9][\\d_]*)(\\.[\\d_]+)?([eE][+-]?[\\d_]+)?$/"
+  },
+  {
+    "what": "dotted keys can add to any table",
+    "file": "src/toml.mjs",
+    "from": "const open = inline ? kind === 'inline-dotted' : kind === 'dotted' || kind === 'implicit';",
+    "to": "const open = isTable(v);"
+  },
+  {
+    "what": "no inf",
+    "file": "src/toml.mjs",
+    "from": "if (/^[+-]?inf$/.test(token)) return token[0] === '-' ? -Infinity : Infinity;",
+    "to": ""
+  },
+  {
+    "what": "[[x]] doesn't check that x is an array of tables",
+    "file": "src/toml.mjs",
+    "from": "if (!arraysOfTables.has(t[last])) this.fail(`${last} is not an array of tables`);",
+    "to": ""
+  },
+  {
+    "what": "no CRLF",
+    "file": "src/toml.mjs",
+    "from": " else if (this.peek() === '\\r' && this.peek(1) === '\\n') {\n\t\t\tthis.i += 2;\n\t\t}",
+    "to": ""
+  },
+  {
+    "what": "a trailing comma in an inline table",
+    "file": "src/toml.mjs",
+    "from": "if (this.peek() === '}') this.fail('trailing comma in an inline table');",
+    "to": "if (this.peek() === '}') { this.i += 1; return t; }"
+  },
+  {
+    "what": "control characters in comments",
+    "file": "src/toml.mjs",
+    "from": "if ((c < 0x20 && c !== 9) || c === 0x7f) this.fail('control character in a comment');",
+    "to": ""
+  }
+]

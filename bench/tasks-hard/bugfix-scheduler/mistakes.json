@@ -1,0 +1,26 @@
+[
+  {
+    "what": "removal from the heap only sifts down (bug 1 left in)",
+    "file": "src/heap.mjs",
+    "from": "\t\t\tthis.down(i);\n\t\t\tthis.up(i);\n",
+    "to": "\t\t\tthis.down(i);\n"
+  },
+  {
+    "what": "skipping doesn't reach indirect dependents",
+    "file": "src/scheduler.mjs",
+    "from": "\t\tresult.skipped.push(job.name);\n\t\tfor (const d of dependents(job.id)) skip(d);\n",
+    "to": "\t\tresult.skipped.push(job.name);\n"
+  },
+  {
+    "what": "cancelling doesn't skip dependents",
+    "file": "src/scheduler.mjs",
+    "from": "\t\tresult.cancelled.push(job.name);\n\t\tfor (const d of dependents(id)) skip(d);\n",
+    "to": "\t\tresult.cancelled.push(job.name);\n"
+  },
+  {
+    "what": "cancel returns true for jobs that already started or ended",
+    "file": "src/scheduler.mjs",
+    "from": "if (!job || !OPEN.has(job.state)) return false;",
+    "to": "if (!job) return false;\n\t\tif (!OPEN.has(job.state)) return true;"
+  }
+]

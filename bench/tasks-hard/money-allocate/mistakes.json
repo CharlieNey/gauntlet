@@ -1,0 +1,26 @@
+[
+  {
+    "what": "floating-point proportions",
+    "file": "src/money.mjs",
+    "from": "\tconst shares = ints.map((w) => (units * w) / total);\n\tconst remainders = ints.map((w) => (units * w) % total);",
+    "to": "\tconst fw = weights.map(Number);\n\tconst ft = fw.reduce((a, b) => a + b, 0);\n\tconst raw = fw.map((w) => (Number(units) * w) / ft);\n\tconst shares = raw.map((r) => BigInt(Math.floor(r)));\n\tconst remainders = raw.map((r) => BigInt(Math.round((r - Math.floor(r)) * 1e12)));"
+  },
+  {
+    "what": "ties go to the later share",
+    "file": "src/money.mjs",
+    "from": "remainders[b] < remainders[a] ? -1 : a - b));",
+    "to": "remainders[b] < remainders[a] ? -1 : b - a));"
+  },
+  {
+    "what": "a negative zero share",
+    "file": "src/money.mjs",
+    "from": "return negative && s > 0n ? `-${body}` : body;",
+    "to": "return negative ? `-${body}` : body;"
+  },
+  {
+    "what": "the amount is read as a float",
+    "file": "src/money.mjs",
+    "from": "\tconst units = BigInt(m[2] + (m[3] ?? '').padEnd(digits, '0'));",
+    "to": "\tconst units = BigInt(Math.round(Number(amount.replace('-', '')) * 10 ** digits));"
+  }
+]

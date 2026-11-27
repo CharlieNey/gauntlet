@@ -1,0 +1,26 @@
+[
+  {
+    "what": "day of month AND day of week, always",
+    "file": "src/cron.mjs",
+    "from": "if (!(domStar || dowStar ? domHit && dowHit : domHit || dowHit)) continue;",
+    "to": "if (!(domHit && dowHit)) continue;"
+  },
+  {
+    "what": "a repeated local time matches both times",
+    "file": "src/cron.mjs",
+    "from": "const first = instants[0]; // a repeated local time counts only once, the first time",
+    "to": "const first = instants.find((t) => t > afterMs) ?? instants[0];"
+  },
+  {
+    "what": "7 is not Sunday",
+    "file": "src/cron.mjs",
+    "from": "out.add(field.names === DAYS && v === 7 ? 0 : v);",
+    "to": "out.add(v);"
+  },
+  {
+    "what": "at or after, not strictly after",
+    "file": "src/cron.mjs",
+    "from": "if (first > afterMs) return new Date(first);",
+    "to": "if (first >= afterMs) return new Date(first);"
+  }
+]

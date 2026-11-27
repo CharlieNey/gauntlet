@@ -63,9 +63,9 @@ test('scoreCommit: the stub scores 0 and a commit of the solution scores every h
 	assert.equal(run('git', ['-C', repo, 'worktree', 'list']).stdout.trim().split('\n').length, 1, 'scoring worktrees removed');
 });
 
-test('dry run: bench/run.mjs runs gauntlet, scores every attempt and saves the results', () => {
+test('dry run: bench/run.mjs runs gauntlet, scores every attempt and saves the results', async () => {
 	const results = path.join(tmp, 'results');
-	const [out] = main(['json-pointer', '--dry-run', '--rounds', '2', '--results', results], { quiet: true });
+	const { outs: [out] } = await main(['json-pointer', '--dry-run', '--rounds', '2', '--results', results], { quiet: true });
 	const score = JSON.parse(fs.readFileSync(path.join(out, 'score.json'), 'utf8'));
 	assert.equal(score.format, 'gauntlet-bench-score/1');
 	assert.equal(score.dryRun, true);
