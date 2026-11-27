@@ -1,0 +1,349 @@
+{
+  "format": "gauntlet-run/1",
+  "id": "dry-run-demo-20261127-200557",
+  "name": "dry-run-demo",
+  "source": "harness",
+  "dryRun": true,
+  "startedAt": "2026-11-27T20:05:57.557Z",
+  "finishedAt": "2026-11-27T20:05:58.768Z",
+  "repo": "demo-repo",
+  "base": "63bba4524",
+  "goal": "Dry run with fake agents: no model calls. It shows the loop's mechanics only.",
+  "bar": {
+    "notes": null,
+    "images": [
+      "reference-1.png"
+    ]
+  },
+  "check": "test -d gauntlet-fake && cp ../../bar/reference-1.png \"$GAUNTLET_OUT/shot.png\"",
+  "caps": {
+    "maxParts": 2,
+    "maxRounds": 3,
+    "agentTimeoutMin": 25,
+    "wallClockMin": 180
+  },
+  "models": {
+    "orchestrator": "claude-fable-5-1",
+    "builders": {
+      "opus": "claude-opus-5-5",
+      "sol": "gpt-6.1-sol"
+    },
+    "secondCritic": null
+  },
+  "plan": {
+    "ms": 1,
+    "costUsd": 0,
+    "parts": [
+      {
+        "id": "part-one",
+        "title": "Part one",
+        "goal": "First fake part",
+        "doneWhen": "fake judge says so",
+        "files": []
+      },
+      {
+        "id": "part-two",
+        "title": "Part two",
+        "goal": "Second fake part",
+        "doneWhen": "fake judge says so",
+        "files": []
+      }
+    ]
+  },
+  "parts": [
+    {
+      "id": "part-one",
+      "title": "Part one",
+      "goal": "First fake part",
+      "doneWhen": "fake judge says so",
+      "status": "passed",
+      "kept": {
+        "builder": "sol",
+        "commit": "b35c983dfc6f0275e8131e1f570262353d1e95b0"
+      },
+      "rounds": [
+        {
+          "round": 1,
+          "gap": null,
+          "builds": [
+            {
+              "builder": "opus",
+              "model": "claude-opus-5-5",
+              "slot": "part-one-r1-9a3cd1",
+              "startMs": 75,
+              "ms": 1,
+              "ok": true,
+              "error": null,
+              "commit": "0add4df35a2270c4f56fe8c4698bda698128bbd1",
+              "check": "passed",
+              "summary": "Changed: gauntlet-fake/part-one-r1-apub2w.txt. / Checked: fake. / Missing: nothing.",
+              "diffStat": "gauntlet-fake/part-one-r1-apub2w.txt | 1 +\n 1 file changed, 1 insertion(+)",
+              "costUsd": 0,
+              "tokens": null
+            },
+            {
+              "builder": "sol",
+              "model": "gpt-6.1-sol",
+              "slot": "part-one-r1-28725e",
+              "startMs": 101,
+              "ms": 1,
+              "ok": true,
+              "error": null,
+              "commit": "43a443f283a954fbf23f848781ebbfe5a0fea2b0",
+              "check": "passed",
+              "summary": "Changed: gauntlet-fake/part-one-r1-73ugu6.txt. / Checked: fake. / Missing: nothing.",
+              "diffStat": "gauntlet-fake/part-one-r1-73ugu6.txt | 1 +\n 1 file changed, 1 insertion(+)",
+              "costUsd": 0,
+              "tokens": null
+            }
+          ],
+          "judge": {
+            "model": "claude-fable-5-1",
+            "startMs": 287,
+            "ms": 0,
+            "costUsd": 0,
+            "labels": {
+              "A": "opus",
+              "B": "sol"
+            },
+            "winner": "A",
+            "kept": "opus",
+            "beatsBar": false,
+            "biggestGap": "Fake gap: make it better.",
+            "scores": [
+              {
+                "label": "A",
+                "score": 8,
+                "reason": "fake"
+              },
+              {
+                "label": "B",
+                "score": 7,
+                "reason": "fake"
+              }
+            ],
+            "second": null,
+            "error": null
+          },
+          "passed": false
+        },
+        {
+          "round": 2,
+          "gap": "Fake gap: make it better.",
+          "builds": [
+            {
+              "builder": "opus",
+              "model": "claude-opus-5-5",
+              "slot": "part-one-r2-56ba22",
+              "startMs": 341,
+              "ms": 1,
+              "ok": true,
+              "error": null,
+              "commit": "0a7ff9bd80d66c7f8604df1f50ff04ae21301d86",
+              "check": "passed",
+              "summary": "Changed: gauntlet-fake/part-one-r2-6evpq3.txt. / Checked: fake. / Missing: nothing.",
+              "diffStat": "gauntlet-fake/part-one-r2-6evpq3.txt | 1 +\n 1 file changed, 1 insertion(+)",
+              "costUsd": 0,
+              "tokens": null
+            },
+            {
+              "builder": "sol",
+              "model": "gpt-6.1-sol",
+              "slot": "part-one-r2-f87a6a",
+              "startMs": 367,
+              "ms": 1,
+              "ok": true,
+              "error": null,
+              "commit": "b35c983dfc6f0275e8131e1f570262353d1e95b0",
+              "check": "passed",
+              "summary": "Changed: gauntlet-fake/part-one-r2-bg62hl.txt. / Checked: fake. / Missing: nothing.",
+              "diffStat": "gauntlet-fake/part-one-r2-bg62hl.txt | 1 +\n 1 file changed, 1 insertion(+)",
+              "costUsd": 0,
+              "tokens": null
+            }
+          ],
+          "judge": {
+            "model": "claude-fable-5-1",
+            "startMs": 542,
+            "ms": 0,
+            "costUsd": 0,
+            "labels": {
+              "A": "sol",
+              "B": "opus"
+            },
+            "winner": "A",
+            "kept": "sol",
+            "beatsBar": true,
+            "biggestGap": "Fake gap: make it better.",
+            "scores": [
+              {
+                "label": "A",
+                "score": 8,
+                "reason": "fake"
+              },
+              {
+                "label": "B",
+                "score": 7,
+                "reason": "fake"
+              }
+            ],
+            "second": null,
+            "error": null
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "part-two",
+      "title": "Part two",
+      "goal": "Second fake part",
+      "doneWhen": "fake judge says so",
+      "status": "passed",
+      "kept": {
+        "builder": "sol",
+        "commit": "8ac10fa93c469d06ee622567c41d8121441a0f44"
+      },
+      "rounds": [
+        {
+          "round": 1,
+          "gap": null,
+          "builds": [
+            {
+              "builder": "opus",
+              "model": "claude-opus-5-5",
+              "slot": "part-two-r1-da45a2",
+              "startMs": 619,
+              "ms": 1,
+              "ok": true,
+              "error": null,
+              "commit": "143cfe43f4d0d040685253fe13682d2fa5de1814",
+              "check": "passed",
+              "summary": "Changed: gauntlet-fake/part-two-r1-bv9ixz.txt. / Checked: fake. / Missing: nothing.",
+              "diffStat": "gauntlet-fake/part-two-r1-bv9ixz.txt | 1 +\n 1 file changed, 1 insertion(+)",
+              "costUsd": 0,
+              "tokens": null
+            },
+            {
+              "builder": "sol",
+              "model": "gpt-6.1-sol",
+              "slot": "part-two-r1-4b3c80",
+              "startMs": 643,
+              "ms": 1,
+              "ok": true,
+              "error": null,
+              "commit": "dae6ba99e5f5ec6a432f4012823b7c5eecfff995",
+              "check": "passed",
+              "summary": "Changed: gauntlet-fake/part-two-r1-1u3896.txt. / Checked: fake. / Missing: nothing.",
+              "diffStat": "gauntlet-fake/part-two-r1-1u3896.txt | 1 +\n 1 file changed, 1 insertion(+)",
+              "costUsd": 0,
+              "tokens": null
+            }
+          ],
+          "judge": {
+            "model": "claude-fable-5-1",
+            "startMs": 821,
+            "ms": 0,
+            "costUsd": 0,
+            "labels": {
+              "A": "opus",
+              "B": "sol"
+            },
+            "winner": "A",
+            "kept": "opus",
+            "beatsBar": false,
+            "biggestGap": "Fake gap: make it better.",
+            "scores": [
+              {
+                "label": "A",
+                "score": 8,
+                "reason": "fake"
+              },
+              {
+                "label": "B",
+                "score": 7,
+                "reason": "fake"
+              }
+            ],
+            "second": null,
+            "error": null
+          },
+          "passed": false
+        },
+        {
+          "round": 2,
+          "gap": "Fake gap: make it better.",
+          "builds": [
+            {
+              "builder": "opus",
+              "model": "claude-opus-5-5",
+              "slot": "part-two-r2-a4381a",
+              "startMs": 874,
+              "ms": 1,
+              "ok": true,
+              "error": null,
+              "commit": "915841e414ed8598d09006e876a03a2ab1a4f71d",
+              "check": "passed",
+              "summary": "Changed: gauntlet-fake/part-two-r2-m0do7v.txt. / Checked: fake. / Missing: nothing.",
+              "diffStat": "gauntlet-fake/part-two-r2-m0do7v.txt | 1 +\n 1 file changed, 1 insertion(+)",
+              "costUsd": 0,
+              "tokens": null
+            },
+            {
+              "builder": "sol",
+              "model": "gpt-6.1-sol",
+              "slot": "part-two-r2-3fac76",
+              "startMs": 899,
+              "ms": 1,
+              "ok": true,
+              "error": null,
+              "commit": "8ac10fa93c469d06ee622567c41d8121441a0f44",
+              "check": "passed",
+              "summary": "Changed: gauntlet-fake/part-two-r2-okdfwh.txt. / Checked: fake. / Missing: nothing.",
+              "diffStat": "gauntlet-fake/part-two-r2-okdfwh.txt | 1 +\n 1 file changed, 1 insertion(+)",
+              "costUsd": 0,
+              "tokens": null
+            }
+          ],
+          "judge": {
+            "model": "claude-fable-5-1",
+            "startMs": 1071,
+            "ms": 0,
+            "costUsd": 0,
+            "labels": {
+              "A": "sol",
+              "B": "opus"
+            },
+            "winner": "A",
+            "kept": "sol",
+            "beatsBar": true,
+            "biggestGap": "Fake gap: make it better.",
+            "scores": [
+              {
+                "label": "A",
+                "score": 8,
+                "reason": "fake"
+              },
+              {
+                "label": "B",
+                "score": 7,
+                "reason": "fake"
+              }
+            ],
+            "second": null,
+            "error": null
+          },
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "calls": 13,
+    "claudeUsd": 0,
+    "codexTokens": {
+      "input": 0,
+      "output": 0
+    }
+  }
+}

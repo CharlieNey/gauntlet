@@ -56,6 +56,12 @@ Each run writes to `runs/<run-id>/` (ignored by git; `--runs DIR` puts it elsewh
 - `report.md` (who won each part and round, the cost), `log.md` (the running log), `plan.json`.
 - `judge/<part>-r<round>/`: exactly what each judge was shown (`prompt.md`, the relabelled screenshots) and its `verdict.json`.
 
+### Replay a run
+
+Open [`viz/index.html`](viz/index.html) in a browser; it needs no server. It replays a recorded run step by step: the task, both builders working at once (bars drawn to scale with their real durations), each attempt's check result, the judge's blind scores and reasons, the unblinding, and then the result or the loop back to the next round. A whole one-round run plays in about 15 seconds.
+
+It bundles the runs in `examples/runs/`: the real `toy-slugify` run, and `dry-run-demo`, a dry run with fake agents that shows the loop going through several rounds (the page labels it as such; its scores and reasons are placeholders). "Open a run.json" replays any run from your own `runs/` folder. To bundle another run, read its `run.json`, copy it to `examples/runs/<run-id>/`, and run `node scripts/build-viz-data.mjs`. To embed the page in a site, see [`viz/EMBED.md`](viz/EMBED.md).
+
 ### Spec
 
 A minimal spec:
