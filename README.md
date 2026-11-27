@@ -113,7 +113,7 @@ Every field:
 
 ## Limits, and what has gone wrong
 
-- **Thin evidence.** One real run, of a toy task, in one round. There is no comparison yet against a single builder, or against a builder grading itself.
+- **Thin evidence.** One real run, of a toy task, in one round. There is no comparison yet against a single builder, or against a builder grading itself. [`bench/`](bench/) sets out the smallest experiment that could say something (six tasks scored with hidden tests), written down before any of it is run.
 - **The judge reads; it doesn't run.** In the real run, the planner wrote a "done when" that told the judge to run the npm `slugify` package. The judge can't, and its reasons still say "verified on all required inputs": that verification was reading the code and the test output. The planner is now told the judge can't execute anything, and that executable checks belong in `check`. That change hasn't been through a real run yet.
 - **Screenshots haven't been judged for real.** The real run had no reference images and no screenshots, so the visual path (the main reason the loop exists) has only run with fake agents.
 - **Blindness had leaks, now fixed but only tested with fake agents.** Worktree, branch and screenshot folder names used to contain the builder's name, and check output reached the judge raw, so a stack trace could name the builder. The judge also ran inside the run folder, next to a log that maps labels to builders. `test/dry-run.test.mjs` checks that nothing the judge is shown names a builder or points at the run folder, and it fails if either leak comes back. A builder can still give itself away by style, or by signing its code.

@@ -1,0 +1,5 @@
+{
+  "goal": "Implement slugify(text, { maxLength } = {}) in src/slug.mjs. Rules:\n1. Apostrophes (' and ’) are removed, not turned into separators: \"Don't stop\" becomes \"dont-stop\".\n2. These letters are transliterated: ß→ss, æ/Æ→ae, œ/Œ→oe, ø/Ø→o, ł/Ł→l, đ/Đ→d, ð/Ð→d, þ/Þ→th.\n3. Other accented letters are folded to ASCII by Unicode decomposition (NFKD) and dropping combining marks: \"Café\" becomes \"cafe\".\n4. The result is lowercase.\n5. Every run of characters that are not a-z or 0-9 becomes a single hyphen, and there are no leading or trailing hyphens. Input with no letters or digits gives \"\".\n6. maxLength (a positive integer, optional): if the slug is longer, shorten it to at most maxLength characters by dropping whole words from the end. If even the first word is longer than maxLength, cut that word to maxLength characters. The result never ends with a hyphen.\nAdd tests in test/ for these rules. Use only Node built-ins.",
+  "barNotes": "There is no reference implementation to compare with: the bar is the numbered rules in the goal. A demanding reviewer accepts an attempt only if every rule holds.",
+  "check": "npm test --silent"
+}
